@@ -6,6 +6,8 @@ import { loadEnv } from './lib/env'
 import { fail, httpStatusOf } from './lib/response'
 import { errorHandler } from './middleware/errorHandler'
 import authRouter from './routes/auth'
+import itemsRouter from './routes/items'
+import myRouter from './routes/my'
 import reservationsRouter from './routes/reservations'
 import adminRouter from './routes/admin'
 
@@ -19,6 +21,8 @@ app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')))
 
 // 业务路由
 app.use('/api/auth', authRouter)
+app.use('/api', itemsRouter)
+app.use('/api/my', myRouter)
 app.use('/api', reservationsRouter)
 app.use('/api/admin', adminRouter)
 

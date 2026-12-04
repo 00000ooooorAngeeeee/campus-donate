@@ -1,27 +1,1051 @@
 <template>
-  <div class="stub">
-    <h2>我的记录</h2>
-    <p>本页由成员 B 负责（S3-11），当前分支（A）仅提供路由占位。</p>
-  </div>
+  <SiteHeader />
+
+  <PageContainer>
+    <div class="tabs" role="tablist" aria-label="我的记录">
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        :aria-selected="tab === 'received'"
+        :class="{ on: tab === 'received' }"
+        @click="tab = 'received'"
+      >
+        我领的<span class="cnt">{{ reservations.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        :aria-selected="tab === 'donated'"
+        :class="{ on: tab === 'donated' }"
+        @click="tab = 'donated'"
+      >
+        我捐的<span class="cnt">{{ visibleDonations.length }}</span>
+      </button>
+    </div>
+
+    <!-- 我领的：领取码 + 倒计时，时效性最强，所以作为默认 Tab -->
+    <AsyncState
+      v-if="tab === 'received'"
+      :loading="loading"
+      :error="error"
+      :forbidden="errorCode === 1003"
+      :empty="reservations.length === 0"
+      @retry="refresh"
+    >
+      <div class="res-grid">
+        <article
+          v-for="res in reservations"
+          :key="res.id"
+          class="res-card"
+          :class="{ 'is-done': res.status !== 'PENDING' }"
+        >
+          <header class="res-hd">
+            <span class="res-title" :title="res.itemTitle">{{ res.itemTitle }}</span>
+            <AppTag :variant="resStatusVariant(res)">{{ resStatusText(res) }}</AppTag>
+          </header>
+
+          <div class="res-bd">
+            <!-- 整块可点：工作人员隔着屏幕听不清时，复制比念更可靠 -->
+            <button
+              type="button"
+              class="codebox"
+              :aria-label="`复制领取码 ${res.code}`"
+              @click="copyCode(res.code)"
+            >
+              <span class="code-info">
+                <span class="lb">领取码</span>
+                <span class="cd">{{ res.code }}</span>
+              </span>
+              <span class="cp">复制</span>
+            </button>
+
+            <div class="kv"><span>驿站</span><b>{{ res.stationName }}</b></div>
+            <div class="kv"><span>数量</span><b>{{ res.qty }} 件</b></div>
+            <div class="kv"><span>到期时间</span><b>{{ formatDateTime(res.expireAt) }}</b></div>
+
+            <div class="cdown">
+              <span v-if="res.status === 'PENDING'" class="tm" :class="{ urgent: isUrgent(res) }">
+                剩余 <b>{{ remainingText(res) }}</b>，{{ isUrgent(res) ? '请尽快到店领取' : '逾期将自动释放' }}
+              </span>
+              <span v-else-if="res.status === 'EXPIRED'" class="tm done">已超时，数量已释放</span>
+              <span v-else-if="res.status === 'CANCELLED'" class="tm done">已取消，数量已归还</span>
+              <span v-else class="tm done">已领取，感谢你的参与</span>
+            </div>
+
+            <div class="res-acts">
+              <AppButton variant="ghost" size="sm" @click="goDetail(res.itemId)">查看物品</AppButton>
+              <AppButton
+                v-if="res.status === 'PENDING'"
+                variant="ghost"
+                size="sm"
+                @click="askCancel(res)"
+              >
+                取消预约
+              </AppButton>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <template #skeleton>
+        <div class="res-grid" aria-hidden="true">
+          <div v-for="n in 2" :key="n" class="sk-card">
+            <div class="sk-line w-60" />
+            <div class="sk-box h-64" />
+            <div class="sk-line w-80" />
+            <div class="sk-line w-50" />
+          </div>
+        </div>
+      </template>
+
+      <template #empty>
+        <EmptyState
+          title="还没有预约记录"
+          description="发现页里也许正好有你缺的东西，去逛逛看。"
+          action-text="去逛逛"
+          secondary-text="去捐赠"
+          @action="router.push('/discover')"
+          @secondary="router.push('/donate')"
+        />
+      </template>
+    </AsyncState>
+
+    <!-- 我捐的：状态徽标 + 已被领走数 + 行内展开履历 -->
+    <AsyncState
+      v-else
+      :loading="loading"
+      :error="error"
+      :forbidden="errorCode === 1003"
+      :empty="visibleDonations.length === 0"
+      @retry="refresh"
+    >
+      <div class="panel">
+        <article
+          v-for="row in visibleDonations"
+          :id="`donation-${row.id}`"
+          :key="row.id"
+          class="rec"
+          :class="{ 'is-expanded': expandedId === row.id, 'is-highlight': highlightId === row.id }"
+          role="button"
+          tabindex="0"
+          :aria-expanded="expandedId === row.id"
+          @click="toggleRow(row)"
+          @keydown.enter="toggleRow(row)"
+          @keydown.space.prevent="toggleRow(row)"
+        >
+          <div class="rec-row">
+            <div class="thumb">
+              <img
+                v-if="row.images.length"
+                :src="`/uploads/${row.images[0]}`"
+                alt="物品照片"
+                loading="lazy"
+              />
+              <span v-else>图片</span>
+            </div>
+
+            <div class="info">
+              <div class="tt">
+                {{ row.title }}
+                <AppTag :variant="itemStatusVariant(row.status)">{{ ITEM_STATUS_TEXT[row.status] }}</AppTag>
+              </div>
+              <div class="meta">
+                <span>提交 <b>{{ formatSubmitted(row.submittedAt) }}</b></span>
+                <span>
+                  共 <b>{{ row.totalQty }}</b> 件 · 已被领走 <b>{{ row.collectedQty }}</b> 件 · 剩余
+                  <b>{{ row.available }}</b> 件
+                </span>
+                <span>{{ row.stationName }}</span>
+              </div>
+              <div v-if="row.status === 'REJECTED'" class="reject" @click.stop>
+                <b>驳回原因：</b>{{ row.rejectReason || '管理员未填写具体原因' }}
+              </div>
+            </div>
+
+            <div class="right">
+              <span class="hint-text">{{ itemHint(row) }}</span>
+              <div class="row-acts">
+                <template v-if="row.status === 'REJECTED'">
+                  <AppButton variant="ghost" size="sm" @click.stop="askAbandon(row)">放弃</AppButton>
+                  <AppButton size="sm" @click.stop="goResubmit(row.id)">修改重提</AppButton>
+                </template>
+                <AppButton v-else variant="ghost" size="sm" @click.stop="goDetail(row.id)">
+                  查看详情
+                </AppButton>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="expandedId === row.id" class="expand" @click.stop>
+            <div class="expand-head">
+              <span>流转履历</span>
+              <span class="dim">他人信息已脱敏</span>
+            </div>
+            <p v-if="logsLoadingId === row.id" class="expand-hint">正在加载履历…</p>
+            <p v-else-if="logsError[row.id]" class="expand-hint">
+              {{ logsError[row.id] }}
+              <button type="button" class="retry-link" @click.stop="loadLogs(row.id)">重试</button>
+            </p>
+            <Timeline v-else :nodes="timelineFor(row)" />
+          </div>
+        </article>
+      </div>
+
+      <template #skeleton>
+        <div class="panel" aria-hidden="true">
+          <div v-for="n in 3" :key="n" class="sk-rec">
+            <div class="sk-thumb" />
+            <div class="sk-rec-info">
+              <div class="sk-line w-50" />
+              <div class="sk-line w-80" />
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #empty>
+        <EmptyState
+          v-if="donationsFilteredEmpty"
+          title="当前没有可显示的捐赠记录"
+          description="已放弃的驳回记录不会继续出现在这里。"
+          action-text="去捐赠"
+          secondary-text="去逛逛"
+          @action="router.push('/donate')"
+          @secondary="router.push('/discover')"
+        />
+        <EmptyState
+          v-else
+          title="还没有捐赠记录"
+          description="整理宿舍时，把还能用的东西交给下一位同学吧。"
+          action-text="去捐赠"
+          secondary-text="去逛逛"
+          @action="router.push('/donate')"
+          @secondary="router.push('/discover')"
+        />
+      </template>
+    </AsyncState>
+
+    <!-- 取消预约 / 放弃捐赠共用一个确认弹窗，文案随动作切换 -->
+    <Teleport to="body">
+      <div v-if="confirmState" class="modal-mask" @click.self="confirmState = null">
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+          <h3 id="confirm-title">{{ confirmTitle }}</h3>
+          <p>{{ confirmText }}</p>
+          <div class="dialog-acts">
+            <AppButton variant="ghost" :disabled="confirming" @click="confirmState = null">再想想</AppButton>
+            <AppButton :loading="confirming" @click="confirmAction">
+              确认{{ confirmState.kind === 'cancel' ? '取消' : '放弃' }}
+            </AppButton>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+  </PageContainer>
 </template>
 
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import dayjs from 'dayjs'
+import SiteHeader from '@/components/layout/SiteHeader.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import AsyncState from '@/components/base/AsyncState.vue'
+import EmptyState from '@/components/base/EmptyState.vue'
+import AppButton from '@/components/base/AppButton.vue'
+import AppTag from '@/components/base/AppTag.vue'
+import Timeline from '@/components/business/Timeline.vue'
+import { fetchItemDetail } from '@/api/items'
+import { cancelReservation, fetchMyDonations, fetchMyReservations } from '@/api/my'
+import { useRequest } from '@/composables/useRequest'
+import { useToast } from '@/composables/useToast'
+import { useUserStore } from '@/stores/user'
+import {
+  BizError,
+  ITEM_STATUS_TEXT,
+  type ItemLogEntry,
+  type ItemStatus,
+  type MyDonation,
+  type MyReservation,
+  type ReservationStatus,
+} from '@/types'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const RES_STATUS_TEXT: Record<ReservationStatus, string> = {
+  PENDING: '待领取',
+  COLLECTED: '已领取',
+  CANCELLED: '已取消',
+  EXPIRED: '已超时',
+}
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+const { showToast } = useToast()
+
+// 一次取齐两个 Tab：切换不重新请求，角标也能同时显示
+const { data, loading, error, errorCode, refresh } = useRequest(async () => {
+  const [donations, reservations] = await Promise.all([fetchMyDonations(), fetchMyReservations()])
+  return { donations, reservations }
+})
+
+const donations = computed(() => data.value?.donations ?? [])
+const reservations = computed(() => data.value?.reservations ?? [])
+
+// "放弃"没有对应接口（接口预算已满），用本地隐藏实现，并按用户隔离
+const DISMISS_KEY = `shiguang_dismissed_donations_${userStore.userInfo?.id ?? 'anon'}`
+function loadDismissed(): Set<number> {
+  try {
+    const raw = localStorage.getItem(DISMISS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === 'number') : [],
+    )
+  } catch {
+    return new Set()
+  }
+}
+const dismissedIds = ref<Set<number>>(loadDismissed())
+const visibleDonations = computed(() => donations.value.filter((row) => !dismissedIds.value.has(row.id)))
+const donationsFilteredEmpty = computed(
+  () => donations.value.length > 0 && visibleDonations.value.length === 0,
+)
+
+type TabKey = 'received' | 'donated'
+const tab = ref<TabKey>('received')
+const highlightId = ref(0)
+let initialised = false
+
+// 默认落在"我领的"；没有预约或从捐赠成功跳来（带 highlight）时改落在"我捐的"
+watch(
+  data,
+  async (value) => {
+    if (!value || initialised) return
+    initialised = true
+    const highlight = Number(route.query.highlight)
+    if (Number.isInteger(highlight) && highlight > 0) {
+      highlightId.value = highlight
+      tab.value = 'donated'
+      await nextTick()
+      document.getElementById(`donation-${highlight}`)?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (value.reservations.length === 0) tab.value = 'donated'
+  },
+  { immediate: true },
+)
+
+// ---------------------------------------------------------------- 我捐的
+
+const expandedId = ref(0)
+const logsCache = reactive<Record<number, ItemLogEntry[]>>({})
+const logsLoadingId = ref(0)
+const logsError = reactive<Record<number, string>>({})
+
+async function loadLogs(itemId: number): Promise<void> {
+  if (logsCache[itemId] || logsLoadingId.value === itemId) return
+  logsLoadingId.value = itemId
+  delete logsError[itemId]
+  try {
+    const detail = await fetchItemDetail(itemId)
+    logsCache[itemId] = detail.logs
+  } catch (e) {
+    logsError[itemId] = e instanceof BizError ? e.message : '履历加载失败，请重试'
+  } finally {
+    if (logsLoadingId.value === itemId) logsLoadingId.value = 0
+  }
+}
+
+async function toggleRow(row: MyDonation): Promise<void> {
+  if (expandedId.value === row.id) {
+    expandedId.value = 0
+    return
+  }
+  expandedId.value = row.id
+  await loadLogs(row.id)
+}
+
+function timelineFor(row: MyDonation) {
+  const logs = logsCache[row.id] ?? []
+  return [
+    ...logs.map((log, index) => ({
+      key: `log-${index}`,
+      title: log.qty && log.qty > 0 ? `${log.actionLabel} ${log.qty} 件` : log.actionLabel,
+      meta: log.operatorName,
+      time: dayjs(log.createdAt).format('MM-DD HH:mm'),
+      note: log.note ?? undefined,
+      state: 'done' as const,
+    })),
+    {
+      key: 'current',
+      title: row.status === 'ON_SHELF' ? '当前在架' : ITEM_STATUS_TEXT[row.status],
+      meta: `剩余 ${row.available} 件`,
+      state: row.status === 'ON_SHELF' ? ('current' as const) : ('done' as const),
+    },
+  ]
+}
+
+function itemStatusVariant(status: ItemStatus): 'neutral' | 'primary' | 'success' | 'danger' | 'warning' {
+  if (status === 'ON_SHELF') return 'primary'
+  if (status === 'CLOSED') return 'success'
+  if (status === 'REJECTED') return 'danger'
+  if (status === 'RECEIVING') return 'warning'
+  return 'neutral'
+}
+
+function itemHint(row: MyDonation): string {
+  if (row.status === 'PENDING') return '预计 1 个工作日内处理'
+  if (row.status === 'ON_SHELF') return `当前在架 · 剩余 ${row.available} 件`
+  if (row.status === 'CLOSED') return '已全部领走'
+  if (row.status === 'OFFLINE') return '已下架'
+  if (row.status === 'REJECTED') return '请修改后重新提交'
+  return ''
+}
+
+// ---------------------------------------------------------------- 我领的
+
+const now = ref(Date.now())
+let ticker: number | undefined
+
+onMounted(() => {
+  ticker = window.setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (ticker) window.clearInterval(ticker)
+})
+
+function remainingMs(res: MyReservation): number {
+  return new Date(res.expireAt).getTime() - now.value
+}
+
+function isUrgent(res: MyReservation): boolean {
+  return remainingMs(res) < DAY_MS
+}
+
+function remainingText(res: MyReservation): string {
+  const totalMinutes = Math.max(0, Math.floor(remainingMs(res) / 60000))
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  if (days > 0) return `${days} 天 ${hours} 小时`
+  if (hours > 0) return `${hours} 小时 ${minutes} 分`
+  return `${minutes} 分`
+}
+
+function resStatusText(res: MyReservation): string {
+  // 不足 1 天的紧迫感放在状态徽标上，比只在倒计时里标红更容易被看到
+  if (res.status === 'PENDING' && isUrgent(res)) return '剩余不足 1 天'
+  return RES_STATUS_TEXT[res.status]
+}
+
+function resStatusVariant(res: MyReservation): 'accent' | 'danger' | 'success' | 'neutral' {
+  if (res.status === 'PENDING') return isUrgent(res) ? 'danger' : 'accent'
+  if (res.status === 'COLLECTED') return 'success'
+  return 'neutral'
+}
+
+/** 静默同步预约列表：不触发整页骨架屏，用于取消后与倒计时归零 */
+async function syncReservations(): Promise<void> {
+  try {
+    const fresh = await fetchMyReservations()
+    const current = data.value
+    if (current) data.value = { ...current, reservations: fresh }
+  } catch {
+    // 静默失败：保留旧数据，用户手动刷新或下次操作时会再同步
+  }
+}
+
+// 倒计时归零不本地改状态，而是让服务端的惰性回收给出真实结果
+const hasExpiredPending = computed(() =>
+  reservations.value.some((res) => res.status === 'PENDING' && remainingMs(res) <= 0),
+)
+let expirySyncing = false
+watch(hasExpiredPending, (hit) => {
+  if (!hit || expirySyncing) return
+  expirySyncing = true
+  void syncReservations().finally(() => {
+    window.setTimeout(() => {
+      expirySyncing = false
+      // 服务端时钟可能略慢，仍未回收就再对一次，但不在前端伪造状态
+      if (hasExpiredPending.value) void syncReservations()
+    }, 5000)
+  })
+})
+
+async function copyCode(code: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code)
+    showToast(`领取码已复制：${code}`)
+  } catch {
+    // 非 HTTPS 环境没有 clipboard API，退回 execCommand
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = code
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+      showToast(`领取码已复制：${code}`)
+    } catch {
+      showToast('复制失败，请长按选择领取码', 'error')
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 确认弹窗
+
+type ConfirmState =
+  | { kind: 'cancel'; reservation: MyReservation }
+  | { kind: 'abandon'; donation: MyDonation }
+
+const confirmState = ref<ConfirmState | null>(null)
+const confirming = ref(false)
+
+const confirmTitle = computed(() =>
+  confirmState.value?.kind === 'cancel' ? '取消这个预约？' : '放弃这条捐赠？',
+)
+
+const confirmText = computed(() => {
+  const state = confirmState.value
+  if (!state) return ''
+  return state.kind === 'cancel'
+    ? `取消后 ${state.reservation.qty} 件数量将立即归还，需要重新预约才能领取。`
+    : '放弃后这条记录将从你的记录中移除，且无法恢复。'
+})
+
+function askCancel(reservation: MyReservation): void {
+  confirmState.value = { kind: 'cancel', reservation }
+}
+
+function askAbandon(donation: MyDonation): void {
+  confirmState.value = { kind: 'abandon', donation }
+}
+
+function updateReservationStatus(id: number, status: ReservationStatus): void {
+  const current = data.value
+  if (!current) return
+  data.value = {
+    ...current,
+    reservations: current.reservations.map((res) => (res.id === id ? { ...res, status } : res)),
+  }
+}
+
+async function confirmAction(): Promise<void> {
+  const state = confirmState.value
+  if (!state || confirming.value) return
+  confirming.value = true
+  try {
+    if (state.kind === 'cancel') {
+      // 状态以服务端返回为准；卡片保留并转为"已取消"
+      await cancelReservation(state.reservation.id)
+      updateReservationStatus(state.reservation.id, 'CANCELLED')
+      showToast('已取消预约，数量已归还')
+      void syncReservations()
+    } else {
+      dismissedIds.value = new Set([...dismissedIds.value, state.donation.id])
+      localStorage.setItem(DISMISS_KEY, JSON.stringify([...dismissedIds.value]))
+      showToast('已放弃该捐赠记录')
+    }
+    confirmState.value = null
+  } catch (e) {
+    showToast(e instanceof BizError ? e.message : '操作失败，请稍后重试', 'error')
+  } finally {
+    confirming.value = false
+  }
+}
+
+// ---------------------------------------------------------------- 导航与格式化
+
+function goDetail(id: number): void {
+  void router.push(`/items/${id}`)
+}
+
+function goResubmit(id: number): void {
+  void router.push({ path: '/donate', query: { edit: String(id) } })
+}
+
+function formatSubmitted(value: string): string {
+  return dayjs(value).format('MM-DD HH:mm')
+}
+
+function formatDateTime(value: string): string {
+  return dayjs(value).format('YYYY-MM-DD HH:mm')
+}
+</script>
+
 <style scoped>
-.stub {
-  max-width: 720px;
-  margin: 80px auto;
-  background: #fff;
-  border: 1px solid #dbdbd4;
-  border-radius: 8px;
-  padding: 32px;
-  text-align: center;
+.tabs {
+  display: flex;
+  gap: var(--sp-32);
+  margin-bottom: var(--sp-16);
+  border-bottom: 1px solid var(--c-line-soft);
 }
-.stub h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
+
+.tab {
+  position: relative;
+  height: 44px;
+  padding: 0;
+  color: var(--c-ink-600);
+  font-size: var(--fs-14);
 }
-.stub p {
-  margin: 0;
-  color: #9c9c95;
-  font-size: 12.5px;
+
+.tab.on {
+  color: var(--c-ink-800);
+  font-weight: 600;
+}
+
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--c-primary);
+}
+
+.cnt {
+  margin-left: var(--sp-4);
+  color: var(--c-ink-300);
+  font-size: var(--fs-12);
+  font-weight: 400;
+}
+
+/* ---------------- 我捐的 ---------------- */
+
+.panel {
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-8);
+  padding: 0 var(--sp-16);
+}
+
+.rec {
+  padding: var(--sp-16) var(--sp-4);
+  border-bottom: 1px solid var(--c-line-soft);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--dur-ease);
+}
+
+.rec:last-child {
+  border-bottom: none;
+}
+
+.rec:hover {
+  background: var(--c-bg-soft);
+}
+
+.rec.is-expanded {
+  background: var(--c-bg-soft);
+}
+
+.rec.is-highlight {
+  box-shadow: inset 3px 0 0 var(--c-primary);
+  background: var(--c-primary-100);
+}
+
+.rec-row {
+  display: flex;
+  gap: var(--sp-16);
+}
+
+.thumb {
+  width: 86px;
+  height: 86px;
+  flex: none;
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-4);
+  background: var(--c-bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--c-ink-300);
+  font-size: var(--fs-12);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  margin-bottom: var(--sp-8);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-16);
+  color: var(--c-ink-400);
+  font-size: var(--fs-12);
+}
+
+.meta b {
+  color: var(--c-ink-600);
+  font-weight: 500;
+}
+
+.reject {
+  margin-top: var(--sp-8);
+  padding: var(--sp-8) var(--sp-12);
+  background: var(--c-danger-s);
+  border: 1px solid var(--c-danger-s);
+  border-radius: var(--r-4);
+  color: var(--c-danger);
+  font-size: var(--fs-12);
+  line-height: 1.7;
+}
+
+.right {
+  width: 180px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  text-align: right;
+}
+
+.hint-text {
+  color: var(--c-ink-300);
+  font-size: var(--fs-12);
+}
+
+.row-acts {
+  display: flex;
+  gap: var(--sp-8);
+}
+
+.expand {
+  margin-top: var(--sp-12);
+  padding: var(--sp-16);
+  background: var(--c-white);
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-8);
+  cursor: default;
+}
+
+.rec.is-expanded .expand {
+  background: var(--c-bg-soft);
+}
+
+.expand-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--sp-12);
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.expand-head .dim {
+  color: var(--c-ink-300);
+  font-size: var(--fs-12);
+  font-weight: 400;
+}
+
+.expand-hint {
+  color: var(--c-ink-400);
+  font-size: var(--fs-12);
+}
+
+.retry-link {
+  color: var(--c-primary);
+  font-size: var(--fs-12);
+  text-decoration: underline;
+}
+
+/* ---------------- 我领的 ---------------- */
+
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.res-card {
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-8);
+  overflow: hidden;
+}
+
+.res-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-16);
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.res-title {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-bd {
+  padding: var(--sp-16);
+}
+
+.codebox {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin-bottom: var(--sp-12);
+  padding: var(--sp-12) var(--sp-16);
+  background: var(--c-accent-s);
+  border: 1px dashed var(--c-accent);
+  border-radius: var(--r-8);
+  text-align: left;
+}
+
+.codebox:hover {
+  background: var(--c-accent-s);
+  box-shadow: var(--sh-1);
+}
+
+.code-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lb {
+  color: var(--c-accent);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.cd {
+  color: var(--c-accent);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: var(--fs-24);
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1.2;
+}
+
+.cp {
+  flex: none;
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+}
+
+.is-done .codebox {
+  background: var(--c-ink-100);
+  border-color: var(--c-line);
+}
+
+.is-done .lb,
+.is-done .cd,
+.is-done .cp {
+  color: var(--c-ink-400);
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  color: var(--c-ink-400);
+  font-size: var(--fs-12);
+  line-height: 2.1;
+}
+
+.kv b {
+  color: var(--c-ink-800);
+  font-weight: 500;
+  text-align: right;
+}
+
+.cdown {
+  margin-top: var(--sp-12);
+  padding-top: var(--sp-12);
+  border-top: 1px dashed var(--c-line-soft);
+  font-size: var(--fs-12);
+}
+
+.cdown .tm {
+  color: var(--c-warning);
+}
+
+.cdown .tm b {
+  font-variant-numeric: tabular-nums;
+}
+
+.cdown .tm.urgent {
+  color: var(--c-danger);
+  font-weight: 600;
+}
+
+.cdown .tm.done {
+  color: var(--c-ink-400);
+}
+
+.res-acts {
+  display: flex;
+  gap: var(--sp-8);
+  margin-top: var(--sp-12);
+}
+
+.res-acts > * {
+  flex: 1;
+}
+
+/* ---------------- 骨架与弹窗 ---------------- */
+
+.sk-rec {
+  display: flex;
+  gap: var(--sp-16);
+  padding: var(--sp-16) var(--sp-4);
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.sk-thumb {
+  width: 86px;
+  height: 86px;
+  flex: none;
+  border-radius: var(--r-4);
+}
+
+.sk-rec-info {
+  flex: 1;
+  padding-top: var(--sp-8);
+}
+
+.sk-card {
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-8);
+  padding: var(--sp-16);
+}
+
+.sk-line,
+.sk-box,
+.sk-thumb {
+  background: var(--c-ink-100);
+  border-radius: var(--r-4);
+  animation: sk-pulse calc(var(--dur-slow) * 3) ease-in-out infinite;
+}
+
+.sk-line {
+  height: 14px;
+  margin-bottom: var(--sp-12);
+}
+
+.sk-box {
+  border-radius: var(--r-8);
+  margin-bottom: var(--sp-12);
+}
+
+.h-64 {
+  height: 64px;
+}
+
+.w-50 {
+  width: 50%;
+}
+
+.w-60 {
+  width: 60%;
+}
+
+.w-80 {
+  width: 80%;
+}
+
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--c-mask);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-16);
+}
+
+.dialog {
+  width: min(380px, 100%);
+  padding: var(--sp-24);
+  background: var(--c-white);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-3);
+}
+
+.dialog h3 {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  margin-bottom: var(--sp-8);
+}
+
+.dialog p {
+  color: var(--c-ink-600);
+  font-size: var(--fs-14);
+  line-height: 1.8;
+  margin-bottom: var(--sp-24);
+}
+
+.dialog-acts {
+  display: flex;
+  gap: var(--sp-8);
+}
+
+.dialog-acts > * {
+  flex: 1;
+}
+
+@media (max-width: 960px) {
+  .res-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rec-row {
+    flex-wrap: wrap;
+  }
+
+  .right {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    padding-left: 102px;
+  }
 }
 </style>

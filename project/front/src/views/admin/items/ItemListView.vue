@@ -855,11 +855,11 @@ fetchList()
 }
 .warn-text {
   font-size: 12px;
-  color: var(--c-warn);
+  color: var(--c-warning);
 }
 .warn-line {
   margin-top: 10px;
-  background: var(--c-warn-s);
+  background: var(--c-warning-s);
   border: 1px solid #f0dcb4;
   border-radius: 6px;
   padding: 9px 12px;
