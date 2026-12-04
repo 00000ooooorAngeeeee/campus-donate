@@ -32,6 +32,8 @@ export const ERR = {
   PENDING_OVERFLOW: 3005,
   /** 存在未核销预约，禁止下架 */
   OFFLINE_BLOCKED: 3006,
+  /** 文件类型或大小不合法 */
+  FILE: 4001,
   /** 服务端异常 */
   INTERNAL: 5000,
 } as const

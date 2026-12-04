@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  background: #2f7d4f;
+  background: var(--c-primary);
   color: #fff;
   display: flex;
   align-items: center;
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
 }
 .input:focus {
   outline: 2px solid #edf5ef;
-  border-color: #2f7d4f;
+  border-color: var(--c-primary);
 }
 .input.err-b {
   border-color: #c0392b;
@@ -371,14 +371,14 @@ onBeforeUnmount(() => {
   height: 40px;
   border: none;
   border-radius: 6px;
-  background: #2f7d4f;
+  background: var(--c-primary);
   color: #fff;
   font-size: 14px;
   font-family: inherit;
   cursor: pointer;
 }
 .btn-login:hover:not(:disabled) {
-  background: #26663f;
+  background: var(--c-primary-d);
 }
 .btn-login:disabled {
   background: #f4f4ef;

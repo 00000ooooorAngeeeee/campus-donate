@@ -28,7 +28,7 @@ const router = useRouter()
 .big {
   font-size: 54px;
   font-weight: 600;
-  color: #d6d6ce;
+  color: var(--c-ink-200);
   line-height: 1;
   letter-spacing: 2px;
   margin-bottom: 12px;
@@ -41,7 +41,7 @@ h4 {
 p {
   margin: 0 0 18px;
   font-size: 12.5px;
-  color: #9c9c95;
+  color: var(--c-ink-400);
 }
 .btn {
   height: 32px;
@@ -52,8 +52,8 @@ p {
   cursor: pointer;
 }
 .btn.primary {
-  border: 1px solid #2f7d4f;
-  background: #2f7d4f;
-  color: #fff;
+  border: 1px solid var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-white);
 }
 </style>
