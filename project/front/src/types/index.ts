@@ -49,28 +49,6 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>
 
-/** 物品管理列表行（GET /admin/items 返回的 list 元素） */
-export interface AdminItemRow {
-  id: number
-  title: string
-  description: string
-  code: string | null
-  condition: string
-  status: ItemStatus
-  totalQty: number
-  available: number
-  rejectReason: string | null
-  images: string[]
-  submittedAt: string
-  receivedAt: string | null
-  shelfAt: string | null
-  approvedAt: string | null
-  categoryName: string
-  stationName: string
-  donorName: string
-  donorStudentNo: string
-}
-
 export const conditionSchema = z.enum(['NEW', 'GOOD', 'USABLE'])
 export type Condition = z.infer<typeof conditionSchema>
 
