@@ -317,6 +317,73 @@ export const reservationCreatedSchema = z.object({
 })
 export type ReservationCreated = z.infer<typeof reservationCreatedSchema>
 
+// ---------- 统计看板（GET /api/admin/stats/overview） ----------
+// 所有聚合值均由服务端算好，前端只渲染：percent 已保证合计 100，
+// 颜色也随数据返回，图例顺序与环图扇区顺序因此不会错位
+
+export const categoryShareSchema = z.object({
+  name: z.string(),
+  count: z.number().int(),
+  percent: z.number().int(),
+  color: z.string(),
+})
+export type CategoryShare = z.infer<typeof categoryShareSchema>
+
+export const monthlyFlowPointSchema = z.object({
+  month: z.string(),
+  count: z.number().int(),
+})
+export type MonthlyFlowPoint = z.infer<typeof monthlyFlowPointSchema>
+
+export const staleItemSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  categoryName: z.string(),
+  available: z.number().int(),
+  days: z.number().int(),
+})
+export type StaleItem = z.infer<typeof staleItemSchema>
+
+export const funnelStageSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  value: z.number().int(),
+  percent: z.number().int(),
+})
+export type FunnelStage = z.infer<typeof funnelStageSchema>
+
+export const carbonFactorSchema = z.object({
+  name: z.string(),
+  weightPerUnitKg: z.number(),
+  co2FactorPerKg: z.number(),
+  unitCo2Kg: z.number(),
+})
+export type CarbonFactor = z.infer<typeof carbonFactorSchema>
+
+export const dashboardDataSchema = z.object({
+  range: z.string(),
+  rangeLabel: z.string(),
+  prevRangeLabel: z.string(),
+  generatedAt: z.string(),
+  kpi: z.object({
+    onShelfBatches: z.number().int(),
+    onShelfBatchesDelta: z.number().int(),
+    quarterCollected: z.number().int(),
+    quarterCollectedDeltaPct: z.number().nullable(),
+    avgShelfDays: z.number(),
+    avgShelfDaysDelta: z.number().nullable(),
+  }),
+  categoryDistribution: z.array(categoryShareSchema),
+  collectedTotal: z.number().int(),
+  monthlyFlow: z.array(monthlyFlowPointSchema),
+  staleItems: z.array(staleItemSchema),
+  carbonTotal: z.number(),
+  carbonDeltaPct: z.number().nullable(),
+  carbonFactors: z.array(carbonFactorSchema),
+  funnel: z.array(funnelStageSchema),
+})
+export type DashboardData = z.infer<typeof dashboardDataSchema>
+
 // ---- 展示映射：状态/成色的中文与语义色（与原型 06 的标签体系一致）----
 
 export const ITEM_STATUS_TEXT: Record<string, string> = {
