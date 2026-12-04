@@ -1,5 +1,6 @@
 // 与后端共享的 DTO 与错误类型（后端侧定义见 project/backend/src/lib/schema.ts，
 // 两份保持同步——前后端共享同一套 zod 规则的落地方式）
+import { z } from 'zod'
 
 /** 业务错误：code 为后端错误码，message 为可直接展示的中文文案 */
 export class BizError extends Error {
@@ -32,6 +33,27 @@ export interface LoginResult {
   token: string
   user: UserInfo
 }
+
+/**
+ * 登录入参规则：与 backend/src/lib/schema.ts 的 loginSchema 逐字一致。
+ * 前端先校验只是为了少发一次无效请求，服务端仍会独立校验——校验放两端不是重复，
+ * 而是保证绕过页面直接调接口时规则同样生效。
+ */
+export const loginSchema = z.object({
+  // admin 账号只有 5 位，所以下限是 3 而不是原型里的 6（与后端保持一致）
+  studentNo: z
+    .string({ required_error: '请输入学号' })
+    .trim()
+    .min(3, '账号长度至少 3 位')
+    .max(20, '账号长度不超过 20 位')
+    .regex(/^[A-Za-z0-9]+$/, '账号仅支持字母与数字'),
+  password: z
+    .string({ required_error: '请输入密码' })
+    .min(1, '请输入密码')
+    .max(64, '密码长度不正确'),
+})
+
+export type LoginInput = z.infer<typeof loginSchema>
 
 /** 物品管理列表行（GET /admin/items 返回的 list 元素） */
 export interface AdminItemRow {

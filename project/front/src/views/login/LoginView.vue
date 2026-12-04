@@ -29,6 +29,7 @@
             <label class="label" for="studentNo">学号 / 管理员账号</label>
             <input
               id="studentNo"
+              ref="noRef"
               v-model="form.studentNo"
               class="input"
               :class="{ 'err-b': fieldError.studentNo }"
@@ -36,7 +37,7 @@
               placeholder="请输入学号"
               maxlength="20"
               autocomplete="username"
-              @blur="validateStudentNo"
+              @blur="validateField('studentNo')"
               @input="fieldError.studentNo = ''"
               @keydown.enter.prevent="pwdRef?.focus()"
             />
@@ -71,7 +72,7 @@
           </div>
 
           <button class="btn-login" type="submit" :disabled="submitting || lockSeconds > 0">
-            {{ lockSeconds > 0 ? `已锁定，${lockSeconds}s 后可重试` : '登 录' }}
+            {{ lockSeconds > 0 ? `已锁定，${lockSeconds}s 后可重试` : submitting ? '登录中…' : '登 录' }}
           </button>
         </form>
 
@@ -93,7 +94,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { BizError } from '@/types'
+import { BizError, loginSchema } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -104,25 +105,25 @@ const form = reactive({ studentNo: '', password: '' })
 const fieldError = reactive({ studentNo: '', password: '' })
 const showPwd = ref(false)
 const submitting = ref(false)
+const noRef = ref<HTMLInputElement | null>(null)
 const pwdRef = ref<HTMLInputElement | null>(null)
+
+// 逐字段校验直接取共享 zod 定义里的对应项，避免另写一份正则让两端规则漂移
+type FieldKey = keyof typeof fieldError
+const fieldSchemas: Record<FieldKey, (typeof loginSchema)['shape'][FieldKey]> = {
+  studentNo: loginSchema.shape.studentNo,
+  password: loginSchema.shape.password,
+}
 
 // 连续 5 次失败锁定 60 秒（原型 01 交互说明第 2 条）
 const failCount = ref(0)
 const lockSeconds = ref(0)
 let lockTimer: ReturnType<typeof setInterval> | null = null
 
-function validateStudentNo(): boolean {
-  const v = form.studentNo.trim()
-  if (!v) {
-    fieldError.studentNo = '请输入学号'
-    return false
-  }
-  if (!/^[A-Za-z0-9]{3,20}$/.test(v)) {
-    fieldError.studentNo = '学号格式不正确'
-    return false
-  }
-  fieldError.studentNo = ''
-  return true
+function validateField(key: FieldKey): boolean {
+  const result = fieldSchemas[key].safeParse(form[key])
+  fieldError[key] = result.success ? '' : (result.error.issues[0]?.message ?? '')
+  return result.success
 }
 
 function fill(no: string, pwd: string): void {
@@ -146,16 +147,24 @@ function startLock(): void {
 
 async function submit(): Promise<void> {
   if (submitting.value || lockSeconds.value > 0) return
-  const noOk = validateStudentNo()
-  if (!form.password) {
-    fieldError.password = '请输入密码'
+  const parsed = loginSchema.safeParse({ studentNo: form.studentNo, password: form.password })
+  if (!parsed.success) {
+    // 两个字段可能同时不合法：错误各归各位，而不是只弹第一条
+    fieldError.studentNo = ''
+    fieldError.password = ''
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as FieldKey
+      if (key in fieldError && !fieldError[key]) fieldError[key] = issue.message
+    }
+    // 焦点回到第一个出错的输入框，键盘用户不必自己去点
+    if (fieldError.studentNo) noRef.value?.focus()
+    else pwdRef.value?.focus()
     return
   }
-  if (!noOk) return
 
   submitting.value = true
   try {
-    const user = await userStore.login(form.studentNo.trim(), form.password)
+    const user = await userStore.login(parsed.data.studentNo, parsed.data.password)
     failCount.value = 0
     // 回跳优先（E-08：登录后回到原页面），仅允许站内路径防开放跳转
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
@@ -180,7 +189,7 @@ async function submit(): Promise<void> {
 }
 
 onMounted(() => {
-  document.querySelector<HTMLInputElement>('#studentNo')?.focus()
+  noRef.value?.focus()
 })
 
 onBeforeUnmount(() => {
