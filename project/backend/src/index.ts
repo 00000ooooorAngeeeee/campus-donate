@@ -10,6 +10,7 @@ import itemsRouter from './routes/items'
 import myRouter from './routes/my'
 import reservationsRouter from './routes/reservations'
 import adminRouter from './routes/admin'
+import statsRouter from './routes/stats'
 
 loadEnv()
 
@@ -24,6 +25,9 @@ app.use('/api/auth', authRouter)
 app.use('/api', itemsRouter)
 app.use('/api/my', myRouter)
 app.use('/api', reservationsRouter)
+// 统计看板独立挂载：路径 /api/admin/stats/*，在 /api/admin 之前匹配，
+// 避免先经过物品管理路由的中间件
+app.use('/api/admin/stats', statsRouter)
 app.use('/api/admin', adminRouter)
 
 // API 404：JSON 而非 HTML，且不落入 SPA fallback
