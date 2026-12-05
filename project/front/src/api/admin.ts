@@ -41,7 +41,6 @@ export function fetchToday() {
   return api.get<TodayData>('/admin/reservations/today')
 }
 
-/** 统计看板：一次请求返回全部指标（F7），range 本期固定 quarter */
 export function fetchDashboard(range: 'quarter' = 'quarter') {
   return api.get<DashboardData>('/admin/stats/overview', { params: { range } })
 }

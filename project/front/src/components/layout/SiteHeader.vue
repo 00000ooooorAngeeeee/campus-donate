@@ -1,5 +1,6 @@
 <template>
   <header class="site-header">
+    <a class="skip-link" href="#main-content">跳到主内容</a>
     <div class="inner">
       <RouterLink to="/discover" class="brand">
         <span class="logo">拾</span>
@@ -7,7 +8,14 @@
       </RouterLink>
 
       <nav class="nav" aria-label="主导航">
-        <RouterLink v-for="item in NAV" :key="item.to" :to="item.to" class="nav-link" active-class="on">
+        <RouterLink
+          v-for="item in NAV"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          active-class="on"
+          :aria-current="route.path.startsWith(item.to) ? 'page' : undefined"
+        >
           {{ item.label }}
         </RouterLink>
       </nav>
@@ -57,8 +65,28 @@ async function onLogout(): Promise<void> {
 
 <style scoped>
 .site-header {
+  position: relative;
   background: var(--c-white);
   border-bottom: 1px solid var(--c-line-soft);
+}
+
+/* 键盘用户第一个 Tab 就能跳过导航，直达主内容 */
+.skip-link {
+  position: absolute;
+  left: var(--sp-16);
+  top: -40px;
+  z-index: 20;
+  padding: var(--sp-8) var(--sp-12);
+  background: var(--c-white);
+  border: 1px solid var(--c-primary);
+  border-radius: var(--r-4);
+  color: var(--c-primary);
+  font-size: var(--fs-12);
+}
+
+.skip-link:focus {
+  top: var(--sp-8);
+  text-decoration: none;
 }
 
 .inner {
@@ -170,12 +198,29 @@ async function onLogout(): Promise<void> {
 
 @media (max-width: 900px) {
   .inner {
-    padding: 0 var(--sp-16);
-    gap: var(--sp-16);
+    /* 窄屏改成两行：导航独占第二行，不靠隐藏用户名/导航换空间 */
+    height: auto;
+    min-height: 58px;
+    padding: var(--sp-8) var(--sp-16);
+    flex-wrap: wrap;
+    gap: var(--sp-8) var(--sp-16);
   }
 
-  .who {
-    display: none;
+  .nav {
+    order: 3;
+    width: 100%;
+    gap: var(--sp-16);
+  }
+}
+
+@media (max-width: 560px) {
+  .brand,
+  .userbox {
+    flex: 1 1 100%;
+  }
+
+  .userbox {
+    margin-left: 0;
   }
 }
 </style>

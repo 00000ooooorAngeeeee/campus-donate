@@ -2,15 +2,30 @@
 // 后端副本见 project/backend/src/lib/schema.ts（入参），改字段时两边一起改，
 // 这样前端拿到的类型不会和后端的校验规则各说各话
 import { z } from 'zod'
+import { conditionSchema } from './schemas'
+
+// 入参 schema 的唯一实现在 types/schemas.ts，后端也从那里 import；
+// 这里只负责转出，页面继续从 '@/types' 引用即可
+export {
+  conditionSchema,
+  donateItemSchema,
+  loginSchema,
+  receiveSchema,
+  rejectSchema,
+} from './schemas'
+export type { Condition, DonateItemInput, LoginInput, ReceiveInput, RejectInput } from './schemas'
 
 /** 业务错误：code 为后端错误码，message 为可直接展示的中文文案 */
 export class BizError extends Error {
   readonly code: number
+  /** 1001 时后端回传的字段名，用于把错误落回对应输入框 */
+  readonly field?: string
 
-  constructor(code: number, message: string) {
+  constructor(code: number, message: string, field?: string) {
     super(message)
     this.name = 'BizError'
     this.code = code
+    this.field = field
   }
 }
 
@@ -48,9 +63,6 @@ export const loginSchema = z.object({
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
-
-export const conditionSchema = z.enum(['NEW', 'GOOD', 'USABLE'])
-export type Condition = z.infer<typeof conditionSchema>
 
 // ---------- 用户与登录 ----------
 
@@ -195,42 +207,6 @@ export const myReservationSchema = z.object({
   stationName: z.string(),
 })
 export type MyReservation = z.infer<typeof myReservationSchema>
-
-// ---------- 捐赠登记（POST /api/items、PATCH /api/items/:id） ----------
-
-// 与 project/backend/src/lib/schema.ts 的 donateItemSchema 保持逐字一致：
-// 前端用它做字段级校验，后端用它兜底，文案因此只需维护一套
-export const donateItemSchema = z.object({
-  title: z
-    .string({ required_error: '请填写物品标题' })
-    .trim()
-    .min(4, '标题至少 4 个字')
-    .max(40, '标题不超过 40 字'),
-  categoryId: z
-    .number({ required_error: '请选择品类', invalid_type_error: '请选择品类' })
-    .int('请选择品类')
-    .positive('请选择品类'),
-  condition: z.enum(['NEW', 'GOOD', 'USABLE'], { errorMap: () => ({ message: '请选择成色' }) }),
-  totalQty: z
-    .number({ required_error: '请填写数量', invalid_type_error: '数量必须为整数' })
-    .int('数量必须为整数')
-    .min(1, '数量至少 1 件')
-    .max(20, '单批次最多 20 件，建议分批提交'),
-  stationId: z
-    .number({ required_error: '请选择送达驿站', invalid_type_error: '请选择送达驿站' })
-    .int('请选择送达驿站')
-    .positive('请选择送达驿站'),
-  description: z
-    .string({ required_error: '请填写物品描述' })
-    .trim()
-    .min(10, '描述至少 10 个字')
-    .max(200, '描述不超过 200 字'),
-  images: z
-    .array(z.string().regex(/^[A-Za-z0-9-]+\.(jpg|jpeg|png|webp)$/, '图片地址不合法'))
-    .max(6, '最多上传 6 张图片')
-    .default([]),
-})
-export type DonateItemInput = z.infer<typeof donateItemSchema>
 
 // ---------- 后台物品管理 ----------
 

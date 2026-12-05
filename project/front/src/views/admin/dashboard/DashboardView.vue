@@ -1,7 +1,7 @@
 <template>
   <div class="dash">
     <!-- 页面级四态：加载中 / 加载失败交给 AsyncState，区块级空态在各自卡片内处理 -->
-    <AsyncState :loading="loading" :error="error" @retry="refresh">
+    <AsyncState :loading="loading" :error="error" :forbidden="errorCode === 1003" @retry="refresh">
       <template #skeleton>
         <div>
           <div class="sk-kpis">
@@ -147,12 +147,13 @@
               <h3>滞销物品</h3>
               <span class="hd-sub">在架超 30 天且未被领取</span>
             </header>
-            <el-table
-              :data="data.staleItems"
-              class="stale-tb"
-              size="small"
-              empty-text="暂无滞销物品，在架批次均在 30 天内"
-            >
+            <div class="table-scroll">
+              <el-table
+                :data="data.staleItems"
+                class="stale-tb"
+                size="small"
+                empty-text="暂无滞销物品，在架批次均在 30 天内"
+              >
               <el-table-column label="物品" min-width="200">
                 <template #default="{ row }">
                   <span class="stale-title">{{ (row as StaleItem).title }}</span>
@@ -177,6 +178,7 @@
                 </template>
               </el-table-column>
             </el-table>
+            </div>
           </section>
         </div>
       </template>
@@ -192,13 +194,14 @@
         </p>
 
         <p class="carbon-lb">系数表</p>
-        <table class="factor-tb">
+        <div class="table-scroll">
+          <table class="factor-tb">
           <thead>
             <tr>
-              <th>品类</th>
-              <th>单件估重</th>
-              <th>单位碳因子</th>
-              <th>单件减排量</th>
+              <th scope="col">品类</th>
+              <th scope="col">单件估重</th>
+              <th scope="col">单位碳因子</th>
+              <th scope="col">单件减排量</th>
             </tr>
           </thead>
           <tbody>
@@ -209,7 +212,8 @@
               <td>{{ f.unitCo2Kg }} kgCO₂e</td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
 
         <p class="declare">
           以上系数取自公开文献的量级估算，<b>仅用于公益可视化，不构成碳核算</b>。平台数据为自建演示数据。
@@ -222,7 +226,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import dayjs from 'dayjs'
-import { ElDialog, ElMessage, ElMessageBox, ElTable, ElTableColumn } from 'element-plus'
+import { ElDialog, ElMessageBox, ElTable, ElTableColumn } from 'element-plus'
 // 按需引入 ECharts：柱状图只需 bar + 直角坐标系 + tooltip，避免整包进入后台分包
 import * as echarts from 'echarts/core'
 import type { EChartsCoreOption } from 'echarts/core'
@@ -231,12 +235,13 @@ import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import AsyncState from '@/components/base/AsyncState.vue'
 import { useRequest } from '@/composables/useRequest'
+import { showToast } from '@/composables/useToast'
 import { fetchDashboard, offlineItem } from '@/api/admin'
 import { BizError, type DashboardData, type StaleItem } from '@/types'
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-const { data, loading, error, refresh } = useRequest<DashboardData>(() => fetchDashboard('quarter'))
+const { data, loading, error, errorCode, refresh } = useRequest<DashboardData>(() => fetchDashboard('quarter'))
 
 // ---- 展示格式化：只做格式化，聚合与占比全部来自服务端 ----
 
@@ -396,14 +401,14 @@ async function offline(row: StaleItem): Promise<void> {
   }
   try {
     await offlineItem(row.id)
-    ElMessage.success('已下架，看板已刷新')
+    showToast('已下架', 'success', '看板已刷新。')
     await refresh()
   } catch (e) {
     // 3006：存在未核销预约 → 弹出后端给出的具体原因，而不是笼统的"操作失败"
     if (e instanceof BizError) {
       ElMessageBox.alert(e.message, '无法下架', { confirmButtonText: '知道了', type: 'warning' })
     } else {
-      ElMessage.error('操作失败，请稍后重试')
+      showToast('操作失败', 'error', '请稍后重试。')
     }
   }
 }
@@ -418,6 +423,7 @@ async function offline(row: StaleItem): Promise<void> {
 .dash-hd {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--sp-8);
   margin-bottom: var(--sp-16);
   font-size: var(--fs-12);
@@ -481,7 +487,7 @@ async function offline(row: StaleItem): Promise<void> {
   padding: 3px 6px;
   border-radius: var(--r-pill);
   background: var(--c-warning-s);
-  color: var(--c-warning);
+  color: var(--c-warning-d);
   border: 1px solid rgba(201, 138, 27, 0.35);
 }
 
@@ -586,8 +592,9 @@ async function offline(row: StaleItem): Promise<void> {
 
 .donut {
   position: relative;
-  width: 148px;
-  height: 148px;
+  /* 窄屏随卡片收缩，宽屏保持 148px，不写第二套尺寸 */
+  width: min(148px, 100%);
+  aspect-ratio: 1;
   border-radius: 50%;
   flex: none;
 }
@@ -833,8 +840,21 @@ async function offline(row: StaleItem): Promise<void> {
 
 .factor-tb {
   width: 100%;
+  min-width: 420px;
   font-size: var(--fs-12);
   margin-bottom: var(--sp-12);
+}
+
+/* 表格保持列宽，窗口不够时由外层滚动 */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 1279px) {
+  .table-scroll :deep(.stale-tb) {
+    min-width: 520px;
+  }
 }
 
 .factor-tb th,
@@ -862,7 +882,7 @@ async function offline(row: StaleItem): Promise<void> {
 }
 
 .declare b {
-  color: var(--c-warning);
+  color: var(--c-warning-d);
 }
 
 /* ---------- 骨架屏 ---------- */

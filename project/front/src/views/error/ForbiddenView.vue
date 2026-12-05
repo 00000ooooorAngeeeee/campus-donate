@@ -1,5 +1,5 @@
 <template>
-  <div class="e403">
+  <main id="main-content" class="e403">
     <div class="big">403</div>
     <h4>这个页面需要管理员权限</h4>
     <p>你当前以学生身份登录。如需处理审核或核销，<br />请使用管理后台账号重新登录。</p>
@@ -7,7 +7,7 @@
       <button class="btn ghost" type="button" @click="router.push('/discover')">返回发现</button>
       <button class="btn primary" type="button" @click="switchAccount">切换账号</button>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">

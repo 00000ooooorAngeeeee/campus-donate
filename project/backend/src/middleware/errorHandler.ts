@@ -13,7 +13,10 @@ export function errorHandler(
   _next: NextFunction,
 ): void {
   if (err instanceof BizError) {
-    res.status(httpStatusOf(err.code)).json(fail(err.code, err.message))
+    // 1001 时把字段名放回 data，前端据此把 message 映射到对应输入框
+    res
+      .status(httpStatusOf(err.code))
+      .json(fail(err.code, err.message, err.field ? { field: err.field } : null))
     return
   }
   console.error('[未处理异常]', err)

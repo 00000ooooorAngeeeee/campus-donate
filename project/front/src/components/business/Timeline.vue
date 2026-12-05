@@ -1,5 +1,5 @@
 <template>
-  <ol ref="rootRef" class="timeline" :class="{ 'is-in': revealed }">
+  <ol ref="rootRef" class="timeline" :class="{ 'is-in': revealed }" role="list">
     <li
       v-for="(node, index) in nodes"
       :key="node.key"

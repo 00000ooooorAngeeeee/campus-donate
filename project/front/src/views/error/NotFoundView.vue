@@ -1,12 +1,12 @@
 <template>
-  <div class="e404">
+  <main id="main-content" class="e404">
     <div class="big">404</div>
     <h4>页面不存在</h4>
     <p>你访问的地址可能已被移动，或从未存在过。</p>
     <div class="acts">
       <button class="btn primary" type="button" @click="router.push('/')">返回首页</button>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
