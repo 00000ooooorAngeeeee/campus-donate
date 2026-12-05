@@ -2,15 +2,30 @@
 // 后端副本见 project/backend/src/lib/schema.ts（入参），改字段时两边一起改，
 // 这样前端拿到的类型不会和后端的校验规则各说各话
 import { z } from 'zod'
+import { conditionSchema } from './schemas'
+
+// 入参 schema 的唯一实现在 types/schemas.ts，后端也从那里 import；
+// 这里只负责转出，页面继续从 '@/types' 引用即可
+export {
+  conditionSchema,
+  donateItemSchema,
+  loginSchema,
+  receiveSchema,
+  rejectSchema,
+} from './schemas'
+export type { Condition, DonateItemInput, LoginInput, ReceiveInput, RejectInput } from './schemas'
 
 /** 业务错误：code 为后端错误码，message 为可直接展示的中文文案 */
 export class BizError extends Error {
   readonly code: number
+  /** 1001 时后端回传的字段名，用于把错误落回对应输入框 */
+  readonly field?: string
 
-  constructor(code: number, message: string) {
+  constructor(code: number, message: string, field?: string) {
     super(message)
     this.name = 'BizError'
     this.code = code
+    this.field = field
   }
 }
 
@@ -28,9 +43,6 @@ export const itemStatusSchema = z.enum([
   'CLOSED',
 ])
 export type ItemStatus = z.infer<typeof itemStatusSchema>
-
-export const conditionSchema = z.enum(['NEW', 'GOOD', 'USABLE'])
-export type Condition = z.infer<typeof conditionSchema>
 
 // ---------- 用户与登录 ----------
 
@@ -176,42 +188,6 @@ export const myReservationSchema = z.object({
 })
 export type MyReservation = z.infer<typeof myReservationSchema>
 
-// ---------- 捐赠登记（POST /api/items、PATCH /api/items/:id） ----------
-
-// 与 project/backend/src/lib/schema.ts 的 donateItemSchema 保持逐字一致：
-// 前端用它做字段级校验，后端用它兜底，文案因此只需维护一套
-export const donateItemSchema = z.object({
-  title: z
-    .string({ required_error: '请填写物品标题' })
-    .trim()
-    .min(4, '标题至少 4 个字')
-    .max(40, '标题不超过 40 字'),
-  categoryId: z
-    .number({ required_error: '请选择品类', invalid_type_error: '请选择品类' })
-    .int('请选择品类')
-    .positive('请选择品类'),
-  condition: z.enum(['NEW', 'GOOD', 'USABLE'], { errorMap: () => ({ message: '请选择成色' }) }),
-  totalQty: z
-    .number({ required_error: '请填写数量', invalid_type_error: '数量必须为整数' })
-    .int('数量必须为整数')
-    .min(1, '数量至少 1 件')
-    .max(20, '单批次最多 20 件，建议分批提交'),
-  stationId: z
-    .number({ required_error: '请选择送达驿站', invalid_type_error: '请选择送达驿站' })
-    .int('请选择送达驿站')
-    .positive('请选择送达驿站'),
-  description: z
-    .string({ required_error: '请填写物品描述' })
-    .trim()
-    .min(10, '描述至少 10 个字')
-    .max(200, '描述不超过 200 字'),
-  images: z
-    .array(z.string().regex(/^[A-Za-z0-9-]+\.(jpg|jpeg|png|webp)$/, '图片地址不合法'))
-    .max(6, '最多上传 6 张图片')
-    .default([]),
-})
-export type DonateItemInput = z.infer<typeof donateItemSchema>
-
 // ---------- 后台物品管理 ----------
 
 export const adminItemRowSchema = z.object({
@@ -296,6 +272,73 @@ export const reservationCreatedSchema = z.object({
   available: z.number().int(),
 })
 export type ReservationCreated = z.infer<typeof reservationCreatedSchema>
+
+// ---------- 统计看板（GET /api/admin/stats/overview） ----------
+// 所有聚合值均由服务端算好，前端只渲染：percent 已保证合计 100，
+// 颜色也随数据返回，图例顺序与环图扇区顺序因此不会错位
+
+export const categoryShareSchema = z.object({
+  name: z.string(),
+  count: z.number().int(),
+  percent: z.number().int(),
+  color: z.string(),
+})
+export type CategoryShare = z.infer<typeof categoryShareSchema>
+
+export const monthlyFlowPointSchema = z.object({
+  month: z.string(),
+  count: z.number().int(),
+})
+export type MonthlyFlowPoint = z.infer<typeof monthlyFlowPointSchema>
+
+export const staleItemSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  categoryName: z.string(),
+  available: z.number().int(),
+  days: z.number().int(),
+})
+export type StaleItem = z.infer<typeof staleItemSchema>
+
+export const funnelStageSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  value: z.number().int(),
+  percent: z.number().int(),
+})
+export type FunnelStage = z.infer<typeof funnelStageSchema>
+
+export const carbonFactorSchema = z.object({
+  name: z.string(),
+  weightPerUnitKg: z.number(),
+  co2FactorPerKg: z.number(),
+  unitCo2Kg: z.number(),
+})
+export type CarbonFactor = z.infer<typeof carbonFactorSchema>
+
+export const dashboardDataSchema = z.object({
+  range: z.string(),
+  rangeLabel: z.string(),
+  prevRangeLabel: z.string(),
+  generatedAt: z.string(),
+  kpi: z.object({
+    onShelfBatches: z.number().int(),
+    onShelfBatchesDelta: z.number().int(),
+    quarterCollected: z.number().int(),
+    quarterCollectedDeltaPct: z.number().nullable(),
+    avgShelfDays: z.number(),
+    avgShelfDaysDelta: z.number().nullable(),
+  }),
+  categoryDistribution: z.array(categoryShareSchema),
+  collectedTotal: z.number().int(),
+  monthlyFlow: z.array(monthlyFlowPointSchema),
+  staleItems: z.array(staleItemSchema),
+  carbonTotal: z.number(),
+  carbonDeltaPct: z.number().nullable(),
+  carbonFactors: z.array(carbonFactorSchema),
+  funnel: z.array(funnelStageSchema),
+})
+export type DashboardData = z.infer<typeof dashboardDataSchema>
 
 // ---- 展示映射：状态/成色的中文与语义色（与原型 06 的标签体系一致）----
 

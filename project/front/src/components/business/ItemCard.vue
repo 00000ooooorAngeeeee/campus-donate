@@ -1,7 +1,13 @@
 <template>
   <RouterLink class="item-card" :class="{ 'is-sold': item.available === 0 }" :to="`/items/${item.id}`">
-    <!-- 统一占位块而不是外网占位图：断网也能完整渲染，且不会因图片尺寸造成跳版 -->
-    <div class="media" aria-hidden="true">图片占位</div>
+    <!-- 有图走 blur-up；无图仍用统一占位块，且两种形态都固定 16:9 不抖动 -->
+    <BlurUpImage
+      v-if="item.images.length"
+      :src="`/uploads/${item.images[0]}`"
+      :alt="item.title"
+      ratio="16 / 9"
+    />
+    <div v-else class="media" role="img" aria-label="物品照片，暂未上传">图片占位</div>
 
     <div class="body">
       <h3 class="title">{{ item.title }}</h3>
@@ -24,6 +30,7 @@
 <script setup lang="ts">
 // 业务组件：只负责一张卡片的展示，发请求与路由参数由页面负责
 import AppTag from '@/components/base/AppTag.vue'
+import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import { CONDITION_TEXT, type Condition, type DiscoverItem } from '@/types'
 
 interface Props {
@@ -60,7 +67,7 @@ const CONDITION_VARIANT: Record<Condition, 'success' | 'primary' | 'neutral'> = 
 }
 
 .media {
-  height: 156px;
+  aspect-ratio: 16 / 9;
   flex: none;
   background: var(--c-bg-soft);
   border-bottom: 1px solid var(--c-line-soft);
@@ -118,7 +125,7 @@ const CONDITION_VARIANT: Record<Condition, 'success' | 'primary' | 'neutral'> = 
 
 /* 余量 1 件转暖橙：这是"快没了"的紧迫感提示（原型 02 交互说明第 4 条） */
 .qty.low {
-  color: var(--c-accent);
+  color: var(--c-accent-d);
 }
 
 .qty.empty {

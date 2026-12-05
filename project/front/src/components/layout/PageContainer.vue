@@ -1,5 +1,5 @@
 <template>
-  <section class="page-container">
+  <main id="main-content" class="page-container">
     <header v-if="title || $slots.actions" class="page-head">
       <div class="titles">
         <h1 v-if="title">{{ title }}</h1>
@@ -11,7 +11,7 @@
     </header>
 
     <slot />
-  </section>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -44,7 +44,8 @@ withDefaults(defineProps<Props>(), {
 }
 
 h1 {
-  font-size: var(--fs-20);
+  /* 标题随视口收缩：1280 下 20px，窄屏最低 18px，不靠多套断点 */
+  font-size: clamp(18px, 0.6vw + 14px, 20px);
   font-weight: 600;
   line-height: 1.4;
 }

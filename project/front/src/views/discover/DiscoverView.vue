@@ -2,6 +2,20 @@
   <SiteHeader />
 
   <PageContainer>
+    <!-- 首屏把运营位/筛选/结果头也纳入四态：首屏失败时整页可重试；
+         有数据后只由内层 AsyncState 管列表，切换筛选不会打断筛选条 -->
+    <AsyncState :loading="initialLoading" :error="initialError" @retry="refresh">
+      <template #skeleton>
+        <div class="sk-page" aria-hidden="true">
+          <div class="sk-banner" />
+          <div class="sk-filters" />
+          <div class="sk-rhead" />
+          <div class="sk-grid">
+            <SkeletonCard v-for="n in PAGE_SIZE" :key="n" />
+          </div>
+        </div>
+      </template>
+
     <!-- 运营位：数据取自列表接口的聚合字段，不是写死文案（倒计时除外） -->
     <section class="banner">
       <div>
@@ -12,12 +26,20 @@
           <span class="cd">距离毕业还有 <b>{{ DAYS_TO_GRADUATION }}</b> 天</span>
         </p>
       </div>
+      <!-- 运营位插画用内联 SVG：矢量不糊、体积远小于位图，也不需要额外的图片请求 -->
+      <svg class="banner-art" viewBox="0 0 180 120" aria-hidden="true">
+        <circle class="art-sun" cx="142" cy="28" r="16" />
+        <rect class="art-book b1" x="18" y="82" width="124" height="14" rx="5" />
+        <rect class="art-book b2" x="30" y="64" width="100" height="14" rx="5" />
+        <rect class="art-book b3" x="44" y="46" width="72" height="14" rx="5" />
+        <path class="art-leaf" d="M116 92c18-6 32-18 40-36-18 2-34 14-40 36z" />
+      </svg>
     </section>
 
     <section class="filters" aria-label="筛选条件">
       <div class="frow">
         <span class="k">品类</span>
-        <button type="button" class="chip" :class="{ on: !currentCategoryId }" @click="selectCategory(undefined)">
+        <button type="button" class="chip" :class="{ on: !currentCategoryId }" :aria-pressed="!currentCategoryId" @click="selectCategory(undefined)">
           全部
         </button>
         <button
@@ -26,6 +48,7 @@
           type="button"
           class="chip"
           :class="{ on: currentCategoryId === c.id }"
+          :aria-pressed="currentCategoryId === c.id"
           @click="selectCategory(c.id)"
         >
           {{ c.name }}
@@ -46,6 +69,7 @@
           type="button"
           class="chip multi"
           :class="{ on: currentConditions.includes(c.value) }"
+          :aria-pressed="currentConditions.includes(c.value)"
           @click="toggleCondition(c.value)"
         >
           {{ c.label }}
@@ -79,6 +103,7 @@
           type="button"
           class="sort"
           :class="{ on: currentSort === s.value }"
+          :aria-pressed="currentSort === s.value"
           @click="selectSort(s.value)"
         >
           {{ s.label }}
@@ -87,10 +112,30 @@
     </div>
 
     <!-- 四态收口：切换筛选时只有骨架屏，不出现空白闪烁 -->
-    <AsyncState :loading="loading" :error="error" :empty="list.length === 0" @retry="refresh">
-      <div class="grid">
-        <ItemCard v-for="item in list" :key="item.id" :item="item" />
-      </div>
+    <AsyncState
+      :loading="loading"
+      :error="error"
+      :empty="list.length === 0"
+      :skeleton-count="PAGE_SIZE"
+      @retry="refresh"
+    >
+      <ul class="grid" aria-label="在架物品列表">
+        <li v-for="item in list" :key="item.id" class="grid-item">
+          <ItemCard
+            v-memo="[
+              item.id,
+              item.title,
+              item.categoryName,
+              item.condition,
+              item.available,
+              item.totalQty,
+              item.stationName,
+              item.images[0],
+            ]"
+            :item="item"
+          />
+        </li>
+      </ul>
 
       <div class="more">
         <p v-if="loadMoreError" class="more-error" role="alert">{{ loadMoreError }}</p>
@@ -115,6 +160,7 @@
         />
       </template>
     </AsyncState>
+    </AsyncState>
   </PageContainer>
 </template>
 
@@ -126,9 +172,11 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import AsyncState from '@/components/base/AsyncState.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AppButton from '@/components/base/AppButton.vue'
+import SkeletonCard from '@/components/base/SkeletonCard.vue'
 import ItemCard from '@/components/business/ItemCard.vue'
 import { fetchDiscoverItems } from '@/api/items'
 import { useRequest } from '@/composables/useRequest'
+import { useDictStore } from '@/stores/dict'
 import { BizError, type Condition, type DiscoverItem, type DiscoverSort } from '@/types'
 
 const PAGE_SIZE = 12
@@ -199,10 +247,33 @@ const { data, loading, error, refresh } = useRequest(() => fetchDiscoverItems(bu
 
 const list = computed(() => [...(data.value?.list ?? []), ...extra.value])
 const total = computed(() => data.value?.total ?? 0)
-const categories = computed(() => data.value?.categories ?? [])
-const stations = computed(() => data.value?.stations ?? [])
+// 字典优先用最新响应，其次吃 1 小时内存缓存：再次进入页面时筛选条不必等列表请求
+const dict = useDictStore()
+const categories = computed(() => {
+  const fresh = data.value?.categories
+  if (fresh?.length) return fresh
+  return dict.categoriesFresh ? dict.categories : []
+})
+const stations = computed(() => {
+  const fresh = data.value?.stations
+  if (fresh?.length) return fresh
+  return dict.stationsFresh ? dict.stations : []
+})
 const summary = computed(() => data.value?.summary ?? null)
 const hasMore = computed(() => list.value.length < total.value)
+
+// 列表响应里的字典写回缓存，后续 1 小时内其他页面/再次进入可直接用
+watch(
+  data,
+  (value) => {
+    if (value) dict.setFromList(value.categories, value.stations)
+  },
+  { immediate: true },
+)
+
+// 首屏（还没有任何数据）才让运营位/筛选一起进骨架屏；后续切筛选只动列表
+const initialLoading = computed(() => loading.value && !data.value)
+const initialError = computed(() => (data.value ? '' : error.value))
 
 // 只监听 query：筛选按钮只负责改 URL，请求触发点收敛到这一处，避免多处重复请求
 watch(
@@ -292,10 +363,41 @@ async function loadMore(): Promise<void> {
   border-radius: var(--r-8);
   padding: var(--sp-24) var(--sp-32);
   margin-bottom: var(--sp-16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-24);
+}
+
+.banner-art {
+  width: 180px;
+  height: 120px;
+  flex: none;
+}
+
+.art-sun {
+  fill: var(--c-primary-300);
+}
+
+.art-book {
+  fill: var(--c-primary-200);
+}
+
+.art-book.b2 {
+  fill: var(--c-primary-300);
+}
+
+.art-book.b3 {
+  fill: var(--c-primary-s);
+}
+
+.art-leaf {
+  fill: var(--c-accent-s);
 }
 
 .banner h2 {
-  font-size: var(--fs-20);
+  /* 1280 下 20px，窄屏最低 16px；标题不换行撑破运营位 */
+  font-size: clamp(16px, 1.2vw + 8px, 20px);
   font-weight: 600;
   letter-spacing: 0.3px;
   margin-bottom: var(--sp-8);
@@ -317,12 +419,12 @@ async function loadMore(): Promise<void> {
   align-items: baseline;
   gap: var(--sp-4);
   margin-left: var(--sp-12);
-  color: var(--c-accent);
+  color: var(--c-accent-d);
   font-weight: 600;
 }
 
 .cd b {
-  color: var(--c-accent);
+  color: var(--c-accent-d);
   font-size: var(--fs-16);
 }
 
@@ -478,7 +580,6 @@ async function loadMore(): Promise<void> {
   flex: 1;
   min-width: 0;
   border: none;
-  outline: none;
   background: transparent;
   font-size: var(--fs-12);
   color: var(--c-ink-800);
@@ -533,11 +634,12 @@ async function loadMore(): Promise<void> {
 }
 
 .sort:hover {
-  color: var(--c-primary);
+  color: var(--c-primary-d);
 }
 
 .sort.on {
-  color: var(--c-primary);
+  /* 12px 小字用主色只有 4.44:1，深一档才过 4.5:1 */
+  color: var(--c-primary-d);
   font-weight: 600;
 }
 
@@ -545,6 +647,16 @@ async function loadMore(): Promise<void> {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
+}
+
+.grid-item {
+  display: flex;
+  min-width: 0;
+}
+
+.grid-item > * {
+  flex: 1;
+  min-width: 0;
 }
 
 .more {
@@ -560,21 +672,78 @@ async function loadMore(): Promise<void> {
   font-size: var(--fs-12);
 }
 
+/* 首屏骨架：高度对齐运营位、筛选条与结果头，加载完成不推动页面 */
+.sk-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+
+.sk-banner,
+.sk-filters,
+.sk-rhead {
+  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer calc(var(--dur-slow) * 3.5) ease-in-out infinite;
+}
+
+.sk-banner {
+  height: 118px;
+  border-radius: var(--r-8);
+}
+
+.sk-filters {
+  height: 108px;
+  border-radius: var(--r-8);
+}
+
+.sk-rhead {
+  width: 30%;
+  height: 16px;
+  border-radius: var(--r-4);
+}
+
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@keyframes sk-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
 /* 断点与 AsyncState 的骨架网格保持一致：加载完成后列数不变，才叫不跳版 */
 @media (max-width: 1100px) {
-  .grid {
+  .grid,
+  .sk-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 820px) {
-  .grid {
+@media (max-width: 1023px) {
+  .grid,
+  .sk-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-12);
   }
 
   .banner {
     padding: var(--sp-16);
+    flex-wrap: wrap;
+  }
+
+  /* 插画是装饰但也不隐藏：移到文案下方右对齐 */
+  .banner-art {
+    width: 140px;
+    height: auto;
+    align-self: flex-end;
+    margin-top: var(--sp-8);
   }
 
   .search {
@@ -585,6 +754,13 @@ async function loadMore(): Promise<void> {
   .rhead {
     flex-direction: column;
     gap: var(--sp-8);
+  }
+}
+
+@media (max-width: 600px) {
+  .grid,
+  .sk-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

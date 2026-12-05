@@ -59,19 +59,15 @@
         </div>
       </div>
 
-      <!-- 右栏：今日待领取 + 最近核销记录 -->
+      <!-- 右栏：今日待领取 + 最近核销记录（四态交给 AsyncState，两个区块共用一次请求） -->
       <div class="c-right">
-        <div v-if="error" class="card">
-          <div class="state">
-            <div class="ico">!</div>
-            <h4>没能加载出来</h4>
-            <p>{{ error }}</p>
-            <button class="btn-retry" type="button" @click="loadToday">重新加载</button>
-          </div>
-        </div>
-
-        <template v-else>
-          <div class="card" v-loading="loading">
+        <AsyncState
+          :loading="loading && !today"
+          :error="error"
+          :forbidden="errorCode === 1003"
+          @retry="loadToday"
+        >
+          <div class="card">
             <div class="card-hd">
               <h3>今日待领取</h3>
               <span class="dim f11">按到期时间升序，快过期的排前面</span>
@@ -84,9 +80,9 @@
                   <span>{{ row.receiverName }} · {{ row.receiverStudentNo }} · {{ row.qty }} 件</span>
                 </span>
                 <span class="lt">{{ remainText(row) }}</span>
-                <span class="go"><a @click="redeemFromRow(row)">核销</a></span>
+                <span class="go"><button type="button" class="lk" @click="redeemFromRow(row)">核销</button></span>
               </div>
-              <div v-if="!loading && !pendingRows.length" class="wempty">当前没有待领取的预约</div>
+              <div v-if="!pendingRows.length" class="wempty">当前没有待领取的预约，有新的预约后会出现在这里</div>
             </div>
           </div>
 
@@ -95,13 +91,14 @@
               <h3>最近核销记录</h3>
               <span class="dim f11">今日已核销 {{ today?.stats.orders ?? 0 }} 单 / {{ today?.stats.pieces ?? 0 }} 件</span>
             </div>
-            <table class="rec-tb">
+            <div class="table-scroll">
+              <table class="rec-tb">
               <thead>
                 <tr>
-                  <th>领取码</th>
-                  <th>物品 / 数量</th>
-                  <th>核销时间</th>
-                  <th>操作人</th>
+                  <th scope="col">领取码</th>
+                  <th scope="col">物品 / 数量</th>
+                  <th scope="col">核销时间</th>
+                  <th scope="col">操作人</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,12 +111,20 @@
               </tbody>
               <tbody v-if="!today || !today.redeemedToday.length">
                 <tr>
-                  <td colspan="4" class="t-empty">今日还没有核销记录</td>
+                  <td colspan="4" class="t-empty">今日还没有核销记录，完成第一单后会出现在这里</td>
                 </tr>
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
-        </template>
+
+          <template #skeleton>
+            <div class="sk-col" aria-hidden="true">
+              <div class="sk-card sk-h400" />
+              <div class="sk-card sk-h220" />
+            </div>
+          </template>
+        </AsyncState>
       </div>
     </div>
   </div>
@@ -128,13 +133,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import dayjs from 'dayjs'
-import { ElLoadingDirective } from 'element-plus'
+import AsyncState from '@/components/base/AsyncState.vue'
 import { fetchToday, redeemCode } from '@/api/admin'
 import { useUiStore } from '@/stores/ui'
 import { BizError, type PendingReservation, type RedeemResult, type TodayData } from '@/types'
-
-// script setup 约定：v 开头的局部变量会被识别为模板指令
-const vLoading = ElLoadingDirective
 
 const uiStore = useUiStore()
 const code = ref('')
@@ -144,6 +146,7 @@ const failure = ref<{ label: string; message: string } | null>(null)
 const today = ref<TodayData | null>(null)
 const loading = ref(false)
 const error = ref('')
+const errorCode = ref<number | null>(null)
 const codeRef = ref<HTMLInputElement | null>(null)
 
 const pendingRows = computed(() => today.value?.pending ?? [])
@@ -170,12 +173,14 @@ onBeforeUnmount(() => {
 async function loadToday(): Promise<void> {
   loading.value = true
   error.value = ''
+  errorCode.value = null
   try {
     today.value = await fetchToday()
     // 顶栏显示所在驿站（原型 07 顶栏右侧：一食堂西侧驿站 · 营业中）
     uiStore.topbarText = today.value.station ? `${today.value.station.name} · 营业中` : ''
   } catch (e) {
     error.value = e instanceof BizError ? e.message : '网络连接不太稳定，请检查后重试'
+    errorCode.value = e instanceof BizError ? e.code : null
   } finally {
     loading.value = false
   }
@@ -297,6 +302,12 @@ function fmt(d: string): string {
   min-width: 0;
 }
 
+/* 记录表保持列宽，窗口不够时由外层容器横向滚动，不挤压单元格 */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .card {
   background: #fff;
   border: 1px solid var(--c-line);
@@ -404,7 +415,7 @@ function fmt(d: string): string {
 }
 .btn-main:disabled {
   background: #f4f4ef;
-  color: #b8b8b0;
+  color: var(--c-ink-300);
   cursor: not-allowed;
 }
 
@@ -485,6 +496,9 @@ function fmt(d: string): string {
 /* 今日待领取（照原型 .wrow） */
 .wait {
   padding: 12px 20px 16px;
+  /* 固定高度 + 滚动：待领取数量随预约变化，定高才能让骨架屏与真实内容同尺寸 */
+  height: 360px;
+  overflow-y: auto;
 }
 .wrow {
   display: flex;
@@ -534,12 +548,40 @@ function fmt(d: string): string {
   flex: none;
   text-align: right;
 }
-.wrow .go a {
+.wrow .go .lk {
+  /* 用按钮而不是 <a>：滚动区里需要有可聚焦元素，键盘才能进入并核销 */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--c-primary);
   cursor: pointer;
 }
-.wrow .go a:hover {
+.wrow .go .lk:hover {
   text-decoration: underline;
+}
+
+/* 375 下四个固定宽列放不下：标题换到整行，时间与操作落到第二行 */
+@media (max-width: 600px) {
+  .wrow {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: var(--sp-4);
+  }
+
+  .wrow .nm {
+    flex: 1 1 calc(100% - 108px);
+    white-space: normal;
+  }
+
+  .wrow .lt {
+    width: auto;
+    margin-left: auto;
+  }
+
+  .wrow .go {
+    width: auto;
+  }
 }
 .wempty {
   padding: 30px 0 16px;
@@ -551,6 +593,7 @@ function fmt(d: string): string {
 /* 最近核销记录表（照原型 .rec-tb） */
 .rec-tb {
   width: 100%;
+  min-width: 480px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 12.5px;
@@ -623,7 +666,7 @@ function fmt(d: string): string {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: #b8b8b0;
+  color: var(--c-ink-300);
   margin-bottom: 14px;
 }
 .state h4 {
@@ -649,13 +692,46 @@ function fmt(d: string): string {
   cursor: pointer;
 }
 
-/* 窄屏兜底：双栏变单列，不产生横向滚动 */
+/* 窄屏兜底：双栏变单列，右栏不能被表格的最小内容宽度撑开 */
 @media (max-width: 1024px) {
   .cols2 {
     flex-direction: column;
+    align-items: stretch;
   }
-  .c-left {
+  .c-left,
+  .c-right {
     width: 100%;
+  }
+}
+
+/* ---------- 右栏骨架：两张卡高度贴近真实内容，刷新时不跳动 ---------- */
+.sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+
+.sk-card {
+  border-radius: var(--r-8);
+  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background-size: 400% 100%;
+  animation: sk-pulse calc(var(--dur-slow) * 3.5) ease-in-out infinite;
+}
+
+.sk-h400 {
+  height: 400px;
+}
+
+.sk-h220 {
+  height: 220px;
+}
+
+@keyframes sk-pulse {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
   }
 }
 </style>

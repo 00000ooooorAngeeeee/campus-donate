@@ -1,5 +1,5 @@
 <template>
-  <div class="login-page">
+  <main id="main-content" class="login-page">
     <div class="login">
       <!-- 左侧品牌区（原型 01：主标题 + 三条卖点 + 插画占位） -->
       <div class="lg-left">
@@ -29,6 +29,7 @@
             <label class="label" for="studentNo">学号 / 管理员账号</label>
             <input
               id="studentNo"
+              ref="noRef"
               v-model="form.studentNo"
               class="input"
               :class="{ 'err-b': fieldError.studentNo }"
@@ -36,11 +37,15 @@
               placeholder="请输入学号"
               maxlength="20"
               autocomplete="username"
-              @blur="validateStudentNo"
+              :aria-invalid="!!fieldError.studentNo"
+              :aria-describedby="fieldError.studentNo ? 'studentNo-error' : undefined"
+              @blur="validateField('studentNo')"
               @input="fieldError.studentNo = ''"
               @keydown.enter.prevent="pwdRef?.focus()"
             />
-            <div v-if="fieldError.studentNo" class="err" aria-live="polite">{{ fieldError.studentNo }}</div>
+            <div v-if="fieldError.studentNo" id="studentNo-error" class="err" aria-live="polite">
+              {{ fieldError.studentNo }}
+            </div>
           </div>
 
           <div class="field">
@@ -56,6 +61,8 @@
                 placeholder="请输入密码"
                 maxlength="64"
                 autocomplete="current-password"
+                :aria-invalid="!!fieldError.password"
+                :aria-describedby="fieldError.password ? 'password-error' : undefined"
                 @input="fieldError.password = ''"
                 @keydown.enter.prevent="submit"
               />
@@ -63,7 +70,9 @@
                 {{ showPwd ? '隐藏' : '显示' }}
               </button>
             </div>
-            <div v-if="fieldError.password" class="err" aria-live="polite">{{ fieldError.password }}</div>
+            <div v-if="fieldError.password" id="password-error" class="err" aria-live="polite">
+              {{ fieldError.password }}
+            </div>
           </div>
 
           <div class="forgot">
@@ -71,7 +80,7 @@
           </div>
 
           <button class="btn-login" type="submit" :disabled="submitting || lockSeconds > 0">
-            {{ lockSeconds > 0 ? `已锁定，${lockSeconds}s 后可重试` : '登 录' }}
+            {{ lockSeconds > 0 ? `已锁定，${lockSeconds}s 后可重试` : submitting ? '登录中…' : '登 录' }}
           </button>
         </form>
 
@@ -86,14 +95,14 @@
     </div>
 
     <div class="lg-foot">《Web前端开发技术与UI设计》期末大作业 · 第三小组 · 2026</div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { BizError } from '@/types'
+import { BizError, loginSchema } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -104,25 +113,32 @@ const form = reactive({ studentNo: '', password: '' })
 const fieldError = reactive({ studentNo: '', password: '' })
 const showPwd = ref(false)
 const submitting = ref(false)
+const noRef = ref<HTMLInputElement | null>(null)
 const pwdRef = ref<HTMLInputElement | null>(null)
+
+// 逐字段校验直接取共享 zod 定义里的对应项，避免另写一份正则让两端规则漂移
+type FieldKey = keyof typeof fieldError
+const fieldSchemas: Record<FieldKey, (typeof loginSchema)['shape'][FieldKey]> = {
+  studentNo: loginSchema.shape.studentNo,
+  password: loginSchema.shape.password,
+}
 
 // 连续 5 次失败锁定 60 秒（原型 01 交互说明第 2 条）
 const failCount = ref(0)
 const lockSeconds = ref(0)
 let lockTimer: ReturnType<typeof setInterval> | null = null
 
-function validateStudentNo(): boolean {
-  const v = form.studentNo.trim()
-  if (!v) {
-    fieldError.studentNo = '请输入学号'
-    return false
-  }
-  if (!/^[A-Za-z0-9]{3,20}$/.test(v)) {
-    fieldError.studentNo = '学号格式不正确'
-    return false
-  }
-  fieldError.studentNo = ''
-  return true
+function validateField(key: FieldKey): boolean {
+  const result = fieldSchemas[key].safeParse(form[key])
+  fieldError[key] = result.success ? '' : (result.error.issues[0]?.message ?? '')
+  return result.success
+}
+
+function focusField(key: FieldKey): void {
+  const el = key === 'studentNo' ? noRef.value : pwdRef.value
+  if (!el) return
+  el.scrollIntoView({ block: 'center' })
+  el.focus({ preventScroll: true })
 }
 
 function fill(no: string, pwd: string): void {
@@ -146,16 +162,23 @@ function startLock(): void {
 
 async function submit(): Promise<void> {
   if (submitting.value || lockSeconds.value > 0) return
-  const noOk = validateStudentNo()
-  if (!form.password) {
-    fieldError.password = '请输入密码'
+  const parsed = loginSchema.safeParse({ studentNo: form.studentNo, password: form.password })
+  if (!parsed.success) {
+    // 两个字段可能同时不合法：错误各归各位，而不是只弹第一条
+    fieldError.studentNo = ''
+    fieldError.password = ''
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as FieldKey
+      if (key in fieldError && !fieldError[key]) fieldError[key] = issue.message
+    }
+    // 焦点回到第一个出错的输入框，键盘用户不必自己去点
+    focusField(fieldError.studentNo ? 'studentNo' : 'password')
     return
   }
-  if (!noOk) return
 
   submitting.value = true
   try {
-    const user = await userStore.login(form.studentNo.trim(), form.password)
+    const user = await userStore.login(parsed.data.studentNo, parsed.data.password)
     failCount.value = 0
     // 回跳优先（E-08：登录后回到原页面），仅允许站内路径防开放跳转
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
@@ -165,11 +188,18 @@ async function submit(): Promise<void> {
       router.push(user.role === 'ADMIN' ? '/admin/items' : '/discover')
     }
   } catch (e) {
+    // 服务端 1001 回传字段名：把文案落回对应输入框并聚焦
+    if (e instanceof BizError && e.code === 1001 && e.field) {
+      const key: FieldKey = e.field === 'studentNo' ? 'studentNo' : 'password'
+      fieldError[key] = e.message
+      focusField(key)
+      return
+    }
     failCount.value += 1
     // 失败反馈落在密码框下方，且不刷新页面（原型 01 交互说明第 5 条）
     fieldError.password = e instanceof BizError ? e.message : '登录失败，请稍后重试'
     form.password = ''
-    pwdRef.value?.focus()
+    focusField('password')
     if (failCount.value >= 5) {
       startLock()
       fieldError.password = '尝试次数过多，请稍后再试'
@@ -180,7 +210,7 @@ async function submit(): Promise<void> {
 }
 
 onMounted(() => {
-  document.querySelector<HTMLInputElement>('#studentNo')?.focus()
+  noRef.value?.focus()
 })
 
 onBeforeUnmount(() => {
@@ -233,7 +263,8 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .lg-left h1 {
-  font-size: 27px;
+  /* 1280 下保持 27px，窄屏自动降到 22px，避免标题把左栏撑破 */
+  font-size: clamp(22px, 1.2vw + 12px, 27px);
   line-height: 1.45;
   font-weight: 600;
   margin: 0 0 12px;
@@ -241,7 +272,7 @@ onBeforeUnmount(() => {
   color: #2e2e2c;
 }
 .slogan {
-  color: #6b6b66;
+  color: var(--c-ink-600);
   font-size: 13.5px;
   margin: 0 0 30px;
 }
@@ -273,7 +304,7 @@ onBeforeUnmount(() => {
 }
 .feat span {
   font-size: 12px;
-  color: #9c9c95;
+  color: var(--c-ink-400);
 }
 .lg-art {
   margin-top: 26px;
@@ -286,7 +317,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b4b4ac;
+  color: var(--c-ink-400);
   font-size: 11px;
   letter-spacing: 1px;
 }
@@ -307,7 +338,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .lead-t {
-  color: #9c9c95;
+  color: var(--c-ink-400);
   font-size: 12.5px;
   margin: 0 0 30px;
 }
@@ -318,7 +349,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 6px;
   font-size: 12.5px;
-  color: #6b6b66;
+  color: var(--c-ink-600);
 }
 .input {
   width: 100%;
@@ -332,8 +363,12 @@ onBeforeUnmount(() => {
   font-family: inherit;
 }
 .input:focus {
-  outline: 2px solid #edf5ef;
   border-color: var(--c-primary);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
 }
 .input.err-b {
   border-color: #c0392b;
@@ -348,7 +383,7 @@ onBeforeUnmount(() => {
   transform: translateY(-50%);
   border: none;
   background: none;
-  color: #9c9c95;
+  color: var(--c-ink-400);
   font-size: 12px;
   cursor: pointer;
   padding: 2px 4px;
@@ -363,7 +398,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #9c9c95;
+  color: var(--c-ink-400);
   margin: -4px 0 22px;
 }
 .btn-login {
@@ -382,7 +417,7 @@ onBeforeUnmount(() => {
 }
 .btn-login:disabled {
   background: #f4f4ef;
-  color: #b8b8b0;
+  color: var(--c-ink-300);
   cursor: not-allowed;
 }
 .demo {
@@ -393,7 +428,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   padding: 12px 14px;
   font-size: 11.5px;
-  color: #6b6b66;
+  color: var(--c-ink-600);
   line-height: 1.9;
 }
 .demo b {
@@ -429,16 +464,32 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   font-size: 11.5px;
-  color: #9c9c95;
+  color: var(--c-ink-400);
 }
-/* 窄屏兜底：左栏收窄隐藏插画，表单全宽 */
-@media (max-width: 900px) {
+/* 窄屏改成上下排列：品牌信息全部保留，表单在下方完整显示 */
+@media (max-width: 1023px) {
+  .login {
+    flex-direction: column;
+    min-height: 0;
+  }
   .lg-left {
-    display: none;
+    width: 100%;
+    padding: var(--sp-32) var(--sp-24);
+    border-right: none;
+    border-bottom: 1px solid #edede8;
+  }
+  .brand {
+    margin-bottom: var(--sp-24);
+  }
+  .slogan {
+    margin-bottom: var(--sp-24);
+  }
+  .lg-right {
+    padding: var(--sp-32) var(--sp-16);
   }
   .lg-form,
   .demo {
-    width: min(344px, 86vw);
+    width: min(344px, 100%);
   }
 }
 </style>

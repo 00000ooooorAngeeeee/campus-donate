@@ -1,21 +1,23 @@
-// 入参 zod schema：前后端共用同一份校验规则（前端副本在 front/src/types/），
-// 错误文案直接写给用户看，而不是 "格式不正确" 这类无信息量提示
+// 入参 zod schema：
+// - 登录、捐赠、驳回原因、收货数量四份规则放在 front/src/types/schemas.ts，
+//   前后端 import 同一份，不再维护两份文案；
+// - 本文件只保留后端独有的查询参数与预约/核销入参。
 import { z } from 'zod'
 import { CONDITIONS } from './constants'
 
-export const loginSchema = z.object({
-  // admin 账号本身只有 5 位，所以下限放到 3 而不是原型里的 6
-  studentNo: z
-    .string({ required_error: '请输入学号' })
-    .trim()
-    .min(3, '账号长度至少 3 位')
-    .max(20, '账号长度不超过 20 位')
-    .regex(/^[A-Za-z0-9]+$/, '账号仅支持字母与数字'),
-  password: z
-    .string({ required_error: '请输入密码' })
-    .min(1, '请输入密码')
-    .max(64, '密码长度不正确'),
-})
+// 共享入参：显式转出，后端路由继续从 lib/schema 引用
+export {
+  donateItemSchema,
+  loginSchema,
+  receiveSchema,
+  rejectSchema,
+} from '../../../front/src/types/schemas'
+export type {
+  DonateItemInput,
+  LoginInput,
+  ReceiveInput,
+  RejectInput,
+} from '../../../front/src/types/schemas'
 
 export const reserveSchema = z.object({
   // 上界 20 与"单批次 ≤20 件"的假设 A-02 对齐，可用量余量由条件更新兜底
@@ -24,23 +26,6 @@ export const reserveSchema = z.object({
     .int('数量必须为整数')
     .min(1, '数量至少为 1 件')
     .max(20, '单次最多预约 20 件'),
-})
-
-export const rejectSchema = z.object({
-  // 业务规则：驳回必须填原因（≥5 字），否则捐赠人无法知道怎么改
-  reason: z
-    .string({ required_error: '请填写驳回原因' })
-    .trim()
-    .min(5, '驳回原因至少 5 个字')
-    .max(200, '驳回原因不超过 200 字'),
-})
-
-export const receiveSchema = z.object({
-  actualQty: z
-    .number({ required_error: '请填写实收数量', invalid_type_error: '数量必须为整数' })
-    .int('数量必须为整数')
-    .min(1, '数量必须 ≥1')
-    .max(999, '数量过大，请人工核对'),
 })
 
 export const redeemSchema = z.object({
@@ -107,45 +92,7 @@ export const discoverItemsQuerySchema = z.object({
     .default(12),
 })
 
-// 捐赠登记入参：前端表单用同一份规则做字段级校验（front/src/types/ 有同名 schema），
-// 所以文案必须写成可直接展示给学生的中文
-export const donateItemSchema = z.object({
-  title: z
-    .string({ required_error: '请填写物品标题' })
-    .trim()
-    .min(4, '标题至少 4 个字')
-    .max(40, '标题不超过 40 字'),
-  categoryId: z
-    .number({ required_error: '请选择品类', invalid_type_error: '请选择品类' })
-    .int('请选择品类')
-    .positive('请选择品类'),
-  condition: z.enum(CONDITIONS, { errorMap: () => ({ message: '请选择成色' }) }),
-  totalQty: z
-    .number({ required_error: '请填写数量', invalid_type_error: '数量必须为整数' })
-    .int('数量必须为整数')
-    .min(1, '数量至少 1 件')
-    .max(20, '单批次最多 20 件，建议分批提交'),
-  stationId: z
-    .number({ required_error: '请选择送达驿站', invalid_type_error: '请选择送达驿站' })
-    .int('请选择送达驿站')
-    .positive('请选择送达驿站'),
-  description: z
-    .string({ required_error: '请填写物品描述' })
-    .trim()
-    .min(10, '描述至少 10 个字')
-    .max(200, '描述不超过 200 字'),
-  // 只收上传接口生成的文件名，挡住外部 URL 与路径穿越
-  images: z
-    .array(z.string().regex(/^[A-Za-z0-9-]+\.(jpg|jpeg|png|webp)$/, '图片地址不合法'))
-    .max(6, '最多上传 6 张图片')
-    .default([]),
-})
-
-export type LoginInput = z.infer<typeof loginSchema>
 export type ReserveInput = z.infer<typeof reserveSchema>
-export type RejectInput = z.infer<typeof rejectSchema>
-export type ReceiveInput = z.infer<typeof receiveSchema>
 export type RedeemInput = z.infer<typeof redeemSchema>
 export type AdminItemsQuery = z.infer<typeof adminItemsQuerySchema>
 export type DiscoverItemsQuery = z.infer<typeof discoverItemsQuerySchema>
-export type DonateItemInput = z.infer<typeof donateItemSchema>

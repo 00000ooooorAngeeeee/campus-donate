@@ -81,9 +81,16 @@ function retry(): void {
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1023px) {
   .sk-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sk-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

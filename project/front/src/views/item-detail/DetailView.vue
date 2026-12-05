@@ -41,19 +41,44 @@
 
         <section class="detail">
           <div class="gallery">
-            <div class="main-img">图片占位 · 主图 {{ activeImage + 1 }}（4:3）</div>
+            <BlurUpImage
+              v-if="galleryImages.length"
+              :src="`/uploads/${galleryImages[activeImage] ?? galleryImages[0]}`"
+              :alt="detail.title"
+              ratio="4 / 3"
+              eager
+            />
+            <div v-else class="main-img" role="img" aria-label="物品照片，暂未上传">
+              图片占位 · 主图 {{ activeImage + 1 }}（4:3）
+            </div>
+
             <div class="thumbs">
-              <button
-                v-for="i in GALLERY_SIZE"
-                :key="i"
-                type="button"
-                class="thumb"
-                :class="{ on: activeImage === i - 1 }"
-                :aria-label="`查看第 ${i} 张图片`"
-                @click="activeImage = i - 1"
-              >
-                {{ i }}
-              </button>
+              <template v-if="galleryImages.length">
+                <button
+                  v-for="(image, index) in galleryImages"
+                  :key="image"
+                  type="button"
+                  class="thumb"
+                  :class="{ on: activeImage === index }"
+                  :aria-label="`查看第 ${index + 1} 张图片`"
+                  @click="activeImage = index"
+                >
+                  <BlurUpImage :src="`/uploads/${image}`" :alt="`${detail.title} 第 ${index + 1} 张`" ratio="1 / 1" />
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  v-for="i in GALLERY_SIZE"
+                  :key="i"
+                  type="button"
+                  class="thumb"
+                  :class="{ on: activeImage === i - 1 }"
+                  :aria-label="`查看第 ${i} 张图片`"
+                  @click="activeImage = i - 1"
+                >
+                  {{ i }}
+                </button>
+              </template>
             </div>
           </div>
 
@@ -163,10 +188,17 @@
       </template>
     </AsyncState>
 
-    <!-- 预约成功卡片：领取码是线下领取的唯一凭据，必须完整给出码、期限与地点 -->
+    <!-- 预约成功卡片：原生 dialog 自带焦点锁定与 Esc 关闭，键盘用户不会被弹窗困住 -->
     <Teleport to="body">
-      <div v-if="success" class="modal-mask" @click.self="success = null">
-        <div class="code-card" role="dialog" aria-modal="true" aria-labelledby="reserve-success-title">
+      <dialog
+        ref="successDialog"
+        class="success-dialog"
+        aria-labelledby="reserve-success-title"
+        @keydown="onSuccessKeydown"
+        @cancel.prevent="success = null"
+        @click.self="success = null"
+      >
+        <div v-if="success" class="code-card">
           <div class="ok-badge" aria-hidden="true">✓</div>
           <h3 id="reserve-success-title">预约成功</h3>
           <p class="code-lead">请在到期前到驿站出示领取码</p>
@@ -190,7 +222,7 @@
             <AppButton @click="success = null">知道了</AppButton>
           </div>
         </div>
-      </div>
+      </dialog>
     </Teleport>
   </PageContainer>
 </template>
@@ -206,9 +238,12 @@ import EmptyState from '@/components/base/EmptyState.vue'
 import ErrorState from '@/components/base/ErrorState.vue'
 import AppTag from '@/components/base/AppTag.vue'
 import AppButton from '@/components/base/AppButton.vue'
+import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import Timeline from '@/components/business/Timeline.vue'
 import { createReservation, fetchItemDetail } from '@/api/items'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useRequest } from '@/composables/useRequest'
+import { useToast } from '@/composables/useToast'
 import { useUserStore } from '@/stores/user'
 import {
   BizError,
@@ -227,6 +262,7 @@ const MAX_PER_RESERVE = 20
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { showToast } = useToast()
 
 const id = Number(route.params.id)
 const { data, loading, error, errorCode, refresh } = useRequest(() => fetchItemDetail(id))
@@ -242,10 +278,23 @@ watch(
 )
 
 const activeImage = ref(0)
+// 有真实图片就用 blur-up 图集；没有则保留 4 个占位槽，保持演示完整
+const galleryImages = computed(() => detail.value?.images ?? [])
 const qty = ref(1)
 const submitting = ref(false)
 const actionError = ref('')
 const success = ref<ReservationCreated | null>(null)
+const successDialog = ref<HTMLDialogElement | null>(null)
+// 提交期间按钮会 disabled，焦点会被浏览器丢到 body；预约前先记下触发元素
+const reserveTrigger = ref<HTMLElement | null>(null)
+
+// showModal 打开后焦点锁在弹窗内、Esc 关闭、关闭后焦点回到触发按钮，
+// 浏览器缺的那部分（Tab 跑到地址栏、焦点落回 body）由 useDialogFocus 补齐
+const { onKeydown: onSuccessKeydown } = useDialogFocus(
+  successDialog,
+  computed(() => success.value !== null),
+  () => reserveTrigger.value,
+)
 
 const maxQty = computed(() => Math.min(detail.value?.available ?? 0, MAX_PER_RESERVE))
 
@@ -373,6 +422,7 @@ async function reserve(): Promise<void> {
   }
   if (item.available === 0 || item.status !== 'ON_SHELF') return
 
+  reserveTrigger.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
   submitting.value = true
   actionError.value = ''
   try {
@@ -392,7 +442,12 @@ async function reserve(): Promise<void> {
       }
       actionError.value = e.message
       // 3001 余量不足 / 3002 状态已变：本地数据已经过时，静默同步最新详情
-      if (e.code === 3001 || e.code === 3002) void syncDetail()
+      if (e.code === 3001) {
+        showToast('余量不足，已被他人预约', 'warning', '页面已为你刷新最新余量，请重新选择数量。')
+        void syncDetail()
+      } else if (e.code === 3002) {
+        void syncDetail()
+      }
     } else {
       actionError.value = '网络异常，请检查连接后重试'
     }
@@ -454,11 +509,14 @@ function goRecords(): void {
   display: flex;
   gap: 10px;
   margin-top: 10px;
+  /* 375 下四张缩略图刚好贴边，允许换行避免挤出横向滚动 */
+  flex-wrap: wrap;
 }
 
 .thumb {
   width: 78px;
   height: 78px;
+  padding: 0;
   border: 1px solid var(--c-line);
   border-radius: var(--r-4);
   background: var(--c-bg-soft);
@@ -467,6 +525,7 @@ function goRecords(): void {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   transition: border-color var(--dur-fast) var(--dur-ease);
 }
 
@@ -486,7 +545,8 @@ function goRecords(): void {
 
 .info h1 {
   margin-bottom: var(--sp-12);
-  font-size: var(--fs-24);
+  /* 1280 下 24px，窄屏最低 20px，长标题不把右侧信息挤出去 */
+  font-size: clamp(20px, 1vw + 12px, 24px);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.2px;
@@ -801,15 +861,17 @@ function goRecords(): void {
   }
 }
 
-.modal-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
+.success-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+}
+
+.success-dialog::backdrop {
   background: var(--c-mask);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-16);
 }
 
 .code-card {
