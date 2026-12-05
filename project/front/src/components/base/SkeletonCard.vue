@@ -51,9 +51,10 @@ withDefaults(defineProps<Props>(), {
   padding: var(--sp-12);
 }
 
-/* 与真实卡片媒体区同高，是"不跳布局"的关键 */
+/* 与真实卡片媒体区同比例，是"不跳布局"的关键 */
 .sk-media {
-  height: 156px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   border-bottom: 1px solid var(--c-line-soft);
 }
 

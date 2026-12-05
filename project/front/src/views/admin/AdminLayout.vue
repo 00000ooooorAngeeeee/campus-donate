@@ -12,7 +12,7 @@
           <a role="button" tabindex="0" @click="onLogout" @keydown.enter="onLogout">退出登录</a>
         </div>
       </header>
-      <main class="body">
+      <main id="main-content" class="body">
         <RouterView />
       </main>
     </div>
@@ -94,7 +94,7 @@ async function onLogout(): Promise<void> {
 
 .admin-top h2 {
   margin: 0;
-  font-size: var(--fs-16);
+  font-size: clamp(14px, 1vw + 8px, 16px);
   font-weight: 600;
 }
 
@@ -118,5 +118,29 @@ async function onLogout(): Promise<void> {
 .body {
   padding: var(--sp-24) var(--sp-24) var(--sp-32);
   flex: 1;
+}
+
+/* <768：侧栏已改为顶部横排，主区域纵向排列，内容不再被固定宽度挤压 */
+@media (max-width: 767px) {
+  .admin {
+    flex-direction: column;
+  }
+
+  .admin-top {
+    height: auto;
+    min-height: 58px;
+    padding: var(--sp-12) var(--sp-16);
+    flex-wrap: wrap;
+  }
+
+  .admin-top .right {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .body {
+    padding: var(--sp-16);
+  }
 }
 </style>

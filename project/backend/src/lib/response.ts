@@ -11,10 +11,10 @@ export interface Envelope<T> {
 export const ok = <T>(data: T): Envelope<T> => ({ code: 0, message: 'ok', data })
 
 /** 失败响应体（HTTP 状态码由 httpStatusOf 映射，见架构文档 §7） */
-export const fail = (code: number, message: string): Envelope<null> => ({
+export const fail = <T = null>(code: number, message: string, data: T = null as T): Envelope<T> => ({
   code,
   message,
-  data: null,
+  data,
 })
 
 /**

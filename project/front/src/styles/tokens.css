@@ -16,10 +16,13 @@
 
   --c-accent: #E8833A;
   --c-accent-s: #FBEEE4;
+  /* 暖橙作正文色时不够暗，单独给文字用的深色，保证白底 ≥4.5:1 */
+  --c-accent-d: #A85417;
 
   /* ---------- 颜色 · 语义 ---------- */
   --c-success: #2F7D4F;
   --c-warning: #C98A1B;
+  --c-warning-d: #8A5E12;
   --c-warning-s: #FDF4E4;
   --c-danger: #C0392B;
   --c-danger-s: #FBEDEB;
@@ -28,11 +31,11 @@
   /* ---------- 颜色 · 中性色阶（900 最深 → 100 最浅） ---------- */
   --c-ink-900: #1A1A1A;
   --c-ink-800: #2E2E2C;
-  --c-ink-700: #4A4A46;
-  --c-ink-600: #6B6B66;
-  --c-ink-500: #85857E;
-  --c-ink-400: #9C9C95;
-  --c-ink-300: #B8B8B0;
+  --c-ink-700: #3C3C38;
+  --c-ink-600: #4A4A46;
+  --c-ink-500: #5E5E59;
+  --c-ink-400: #6B6B66;
+  --c-ink-300: #6B6B66;
   --c-ink-200: #D6D6CE;
   --c-ink-100: #F5F5F3;
 

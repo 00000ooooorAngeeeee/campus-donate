@@ -2,12 +2,11 @@
   <SiteHeader />
 
   <PageContainer>
-    <div class="tabs" role="tablist" aria-label="我的记录">
+    <nav class="tabs" aria-label="我的记录分类">
       <button
         type="button"
         class="tab"
-        role="tab"
-        :aria-selected="tab === 'received'"
+        :aria-pressed="tab === 'received'"
         :class="{ on: tab === 'received' }"
         @click="tab = 'received'"
       >
@@ -16,14 +15,13 @@
       <button
         type="button"
         class="tab"
-        role="tab"
-        :aria-selected="tab === 'donated'"
+        :aria-pressed="tab === 'donated'"
         :class="{ on: tab === 'donated' }"
         @click="tab = 'donated'"
       >
         我捐的<span class="cnt">{{ visibleDonations.length }}</span>
       </button>
-    </div>
+    </nav>
 
     <!-- 我领的：领取码 + 倒计时，时效性最强，所以作为默认 Tab -->
     <AsyncState
@@ -34,8 +32,8 @@
       :empty="reservations.length === 0"
       @retry="refresh"
     >
-      <div class="res-grid">
-        <article
+      <ul class="res-grid" aria-label="我的预约">
+        <li
           v-for="res in reservations"
           :key="res.id"
           class="res-card"
@@ -51,7 +49,6 @@
             <button
               type="button"
               class="codebox"
-              :aria-label="`复制领取码 ${res.code}`"
               @click="copyCode(res.code)"
             >
               <span class="code-info">
@@ -86,8 +83,8 @@
               </AppButton>
             </div>
           </div>
-        </article>
-      </div>
+        </li>
+      </ul>
 
       <template #skeleton>
         <div class="res-grid" aria-hidden="true">
@@ -121,29 +118,32 @@
       :empty="visibleDonations.length === 0"
       @retry="refresh"
     >
-      <div class="panel">
-        <article
+      <ul class="panel" aria-label="我捐赠的批次">
+        <li
           v-for="row in visibleDonations"
           :id="`donation-${row.id}`"
           :key="row.id"
           class="rec"
           :class="{ 'is-expanded': expandedId === row.id, 'is-highlight': highlightId === row.id }"
-          role="button"
-          tabindex="0"
-          :aria-expanded="expandedId === row.id"
-          @click="toggleRow(row)"
-          @keydown.enter="toggleRow(row)"
-          @keydown.space.prevent="toggleRow(row)"
         >
           <div class="rec-row">
+            <!-- 透明按钮覆盖整行：整行可点，但不把容器写成 div role=button，也不嵌套按钮 -->
+            <button
+              type="button"
+              class="rec-hit"
+              :aria-expanded="expandedId === row.id"
+              :aria-controls="`donation-logs-${row.id}`"
+              :aria-label="`${expandedId === row.id ? '收起' : '展开'}履历：${row.title}`"
+              @click="toggleRow(row)"
+            />
             <div class="thumb">
-              <img
+              <BlurUpImage
                 v-if="row.images.length"
                 :src="`/uploads/${row.images[0]}`"
                 alt="物品照片"
-                loading="lazy"
+                ratio="1 / 1"
               />
-              <span v-else>图片</span>
+              <span v-else role="img" aria-label="物品照片，暂未上传">图片</span>
             </div>
 
             <div class="info">
@@ -178,7 +178,7 @@
             </div>
           </div>
 
-          <div v-if="expandedId === row.id" class="expand" @click.stop>
+          <div v-if="expandedId === row.id" :id="`donation-logs-${row.id}`" class="expand">
             <div class="expand-head">
               <span>流转履历</span>
               <span class="dim">他人信息已脱敏</span>
@@ -190,8 +190,8 @@
             </p>
             <Timeline v-else :nodes="timelineFor(row)" />
           </div>
-        </article>
-      </div>
+        </li>
+      </ul>
 
       <template #skeleton>
         <div class="panel" aria-hidden="true">
@@ -227,10 +227,17 @@
       </template>
     </AsyncState>
 
-    <!-- 取消预约 / 放弃捐赠共用一个确认弹窗，文案随动作切换 -->
+    <!-- 取消预约 / 放弃捐赠共用一个原生 dialog：焦点锁定、Esc 关闭都由浏览器保证 -->
     <Teleport to="body">
-      <div v-if="confirmState" class="modal-mask" @click.self="confirmState = null">
-        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <dialog
+        ref="confirmDialog"
+        class="confirm-dialog"
+        aria-labelledby="confirm-title"
+        @keydown="onConfirmKeydown"
+        @cancel.prevent="confirmState = null"
+        @click.self="confirmState = null"
+      >
+        <div v-if="confirmState" class="dialog">
           <h3 id="confirm-title">{{ confirmTitle }}</h3>
           <p>{{ confirmText }}</p>
           <div class="dialog-acts">
@@ -240,7 +247,7 @@
             </AppButton>
           </div>
         </div>
-      </div>
+      </dialog>
     </Teleport>
   </PageContainer>
 </template>
@@ -255,9 +262,11 @@ import AsyncState from '@/components/base/AsyncState.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AppButton from '@/components/base/AppButton.vue'
 import AppTag from '@/components/base/AppTag.vue'
+import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import Timeline from '@/components/business/Timeline.vue'
 import { fetchItemDetail } from '@/api/items'
 import { cancelReservation, fetchMyDonations, fetchMyReservations } from '@/api/my'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useRequest } from '@/composables/useRequest'
 import { useToast } from '@/composables/useToast'
 import { useUserStore } from '@/stores/user'
@@ -480,7 +489,7 @@ watch(hasExpiredPending, (hit) => {
 async function copyCode(code: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(code)
-    showToast(`领取码已复制：${code}`)
+    showToast('领取码已复制', 'success', code)
   } catch {
     // 非 HTTPS 环境没有 clipboard API，退回 execCommand
     try {
@@ -492,9 +501,9 @@ async function copyCode(code: string): Promise<void> {
       textarea.select()
       document.execCommand('copy')
       document.body.removeChild(textarea)
-      showToast(`领取码已复制：${code}`)
+      showToast('领取码已复制', 'success', code)
     } catch {
-      showToast('复制失败，请长按选择领取码', 'error')
+      showToast('复制失败', 'error', '请长按选择领取码后手动复制。')
     }
   }
 }
@@ -507,6 +516,13 @@ type ConfirmState =
 
 const confirmState = ref<ConfirmState | null>(null)
 const confirming = ref(false)
+const confirmDialog = ref<HTMLDialogElement | null>(null)
+
+// 与预约成功弹窗同一套焦点策略：Tab 回环、Esc 关闭、关闭后焦点回到触发按钮
+const { onKeydown: onConfirmKeydown } = useDialogFocus(
+  confirmDialog,
+  computed(() => confirmState.value !== null),
+)
 
 const confirmTitle = computed(() =>
   confirmState.value?.kind === 'cancel' ? '取消这个预约？' : '放弃这条捐赠？',
@@ -546,16 +562,16 @@ async function confirmAction(): Promise<void> {
       // 状态以服务端返回为准；卡片保留并转为"已取消"
       await cancelReservation(state.reservation.id)
       updateReservationStatus(state.reservation.id, 'CANCELLED')
-      showToast('已取消预约，数量已归还')
+      showToast('已取消预约', 'success', `${state.reservation.qty} 件数量已归还，需要重新预约才能领取。`)
       void syncReservations()
     } else {
       dismissedIds.value = new Set([...dismissedIds.value, state.donation.id])
       localStorage.setItem(DISMISS_KEY, JSON.stringify([...dismissedIds.value]))
-      showToast('已放弃该捐赠记录')
+      showToast('已放弃捐赠', 'success', '该记录已从列表移除。')
     }
     confirmState.value = null
   } catch (e) {
-    showToast(e instanceof BizError ? e.message : '操作失败，请稍后重试', 'error')
+    showToast('操作失败', 'error', e instanceof BizError ? e.message : '请稍后重试。')
   } finally {
     confirming.value = false
   }
@@ -652,8 +668,25 @@ function formatDateTime(value: string): string {
 }
 
 .rec-row {
+  position: relative;
   display: flex;
   gap: var(--sp-16);
+}
+
+/* 覆盖整行的透明按钮：保持"点整行展开"，同时保留真实的按钮语义 */
+.rec-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rec-row .right {
+  position: relative;
+  z-index: 2;
 }
 
 .thumb {
@@ -784,6 +817,7 @@ function formatDateTime(value: string): string {
 }
 
 .res-card {
+  list-style: none;
   background: var(--c-white);
   border: 1px solid var(--c-line);
   border-radius: var(--r-8);
@@ -837,13 +871,13 @@ function formatDateTime(value: string): string {
 }
 
 .lb {
-  color: var(--c-accent);
+  color: var(--c-accent-d);
   font-size: 11px;
   letter-spacing: 0.5px;
 }
 
 .cd {
-  color: var(--c-accent);
+  color: var(--c-accent-d);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: var(--fs-24);
   font-weight: 600;
@@ -853,7 +887,7 @@ function formatDateTime(value: string): string {
 
 .cp {
   flex: none;
-  color: var(--c-accent);
+  color: var(--c-accent-d);
   font-size: var(--fs-12);
 }
 
@@ -891,7 +925,7 @@ function formatDateTime(value: string): string {
 }
 
 .cdown .tm {
-  color: var(--c-warning);
+  color: var(--c-warning-d);
 }
 
 .cdown .tm b {
@@ -989,15 +1023,17 @@ function formatDateTime(value: string): string {
   }
 }
 
-.modal-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
+.confirm-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+}
+
+.confirm-dialog::backdrop {
   background: var(--c-mask);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-16);
 }
 
 .dialog {
@@ -1046,6 +1082,20 @@ function formatDateTime(value: string): string {
     justify-content: space-between;
     text-align: left;
     padding-left: 102px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 375 下缩略图占了大半行，右侧操作区改为整行放在信息下方 */
+  .right {
+    padding-left: 0;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+
+  .row-acts {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>

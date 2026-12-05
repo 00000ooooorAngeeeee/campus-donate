@@ -22,8 +22,10 @@ export function validate(schemas: Schemas) {
       next()
     } catch (e) {
       if (e instanceof ZodError) {
-        const first = e.issues[0]?.message ?? '参数校验失败'
-        next(new BizError(ERR.PARAM, first))
+        const first = e.issues[0]
+        const path = first?.path?.[0]
+        // 把字段名一并带给前端：1001 不只弹提示，还要定位到具体输入框
+        next(new BizError(ERR.PARAM, first?.message ?? '参数校验失败', path === undefined ? undefined : String(path)))
         return
       }
       next(e)

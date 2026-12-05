@@ -50,7 +50,7 @@ withDefaults(defineProps<Props>(), {
 
 .is-accent {
   background: var(--c-accent-s);
-  color: var(--c-accent);
+  color: var(--c-accent-d);
 }
 
 .is-success {
@@ -60,7 +60,7 @@ withDefaults(defineProps<Props>(), {
 
 .is-warning {
   background: var(--c-warning-s);
-  color: var(--c-warning);
+  color: var(--c-warning-d);
 }
 
 .is-danger {

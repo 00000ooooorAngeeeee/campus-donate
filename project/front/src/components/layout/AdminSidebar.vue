@@ -9,6 +9,7 @@
         :to="item.to"
         class="side-link"
         :class="{ on: isActive(item.to) }"
+        :aria-current="isActive(item.to) ? 'page' : undefined"
       >
         {{ item.label }}
       </RouterLink>
@@ -110,8 +111,60 @@ nav {
 .side-foot {
   padding: var(--sp-12) var(--sp-16) 0;
   font-size: var(--fs-12);
-  color: rgba(255, 255, 255, 0.45);
+  /* 0.45 的白色压在深色侧栏上只有 4.04:1，提到 0.62 才过正文阈值 */
+  color: rgba(255, 255, 255, 0.62);
   line-height: 1.9;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 768—1023：侧栏收窄，把宽度让给表格 */
+@media (max-width: 1023px) {
+  .side {
+    width: 168px;
+  }
+}
+
+/* <768：侧栏改为顶部横排，内容区拿回整行宽度 */
+@media (max-width: 767px) {
+  .side {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0 var(--sp-12);
+  }
+
+  .side-brand {
+    height: 48px;
+    flex: 1;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  nav {
+    width: 100%;
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    padding: var(--sp-4) 0 var(--sp-8);
+  }
+
+  .side-link {
+    padding: var(--sp-4) var(--sp-8);
+    border-left: none;
+    border-bottom: 2px solid transparent;
+  }
+
+  .side-link.on {
+    border-left-color: transparent;
+    border-bottom-color: var(--c-primary);
+  }
+
+  .side-foot {
+    width: 100%;
+    padding: var(--sp-8) 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
 }
 </style>

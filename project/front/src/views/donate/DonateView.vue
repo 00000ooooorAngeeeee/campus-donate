@@ -53,16 +53,27 @@
                 type="text"
                 maxlength="40"
                 placeholder="例如：高等数学 第七版（上下册）+ 习题册"
+                :aria-invalid="!!fieldErrors.title"
+                :aria-describedby="fieldErrors.title ? 'donate-title-err' : 'donate-title-hint'"
                 @input="clearError('title')"
                 @blur="validateField('title')"
               />
-              <p v-if="fieldErrors.title" class="err">{{ fieldErrors.title }}</p>
-              <p v-else class="hint">写清「是什么 + 规格 + 数量」，领取者才容易搜到</p>
+              <p v-if="fieldErrors.title" id="donate-title-err" class="err" aria-live="polite">
+                {{ fieldErrors.title }}
+              </p>
+              <p v-else id="donate-title-hint" class="hint">写清「是什么 + 规格 + 数量」，领取者才容易搜到</p>
             </div>
 
-            <div class="field">
-              <span class="label">品类<span class="req">*</span></span>
-              <div class="chips">
+            <div class="field" :class="{ 'has-err': fieldErrors.categoryId }">
+              <span id="donate-category-label" class="label">品类<span class="req">*</span></span>
+              <div
+                id="donate-category"
+                class="chips"
+                tabindex="-1"
+                role="group"
+                aria-labelledby="donate-category-label"
+                :aria-describedby="fieldErrors.categoryId ? 'donate-category-err' : undefined"
+              >
                 <button
                   v-for="category in categories"
                   :key="category.id"
@@ -74,13 +85,22 @@
                   {{ category.name }}
                 </button>
               </div>
-              <p v-if="fieldErrors.categoryId" class="err">{{ fieldErrors.categoryId }}</p>
+              <p v-if="fieldErrors.categoryId" id="donate-category-err" class="err" aria-live="polite">
+                {{ fieldErrors.categoryId }}
+              </p>
             </div>
 
             <div class="two">
-              <div class="field">
-                <span class="label">成色<span class="req">*</span></span>
-                <div class="seg" role="group" aria-label="成色">
+              <div class="field" :class="{ 'has-err': fieldErrors.condition }">
+                <span id="donate-condition-label" class="label">成色<span class="req">*</span></span>
+                <div
+                  id="donate-condition"
+                  class="seg"
+                  role="group"
+                  aria-labelledby="donate-condition-label"
+                  :aria-describedby="fieldErrors.condition ? 'donate-condition-err' : undefined"
+                  tabindex="-1"
+                >
                   <button
                     v-for="option in CONDITION_OPTIONS"
                     :key="option.value"
@@ -91,12 +111,22 @@
                     {{ option.label }}
                   </button>
                 </div>
-                <p class="hint">良好 = 有使用痕迹但功能完好</p>
+                <p v-if="fieldErrors.condition" id="donate-condition-err" class="err" aria-live="polite">
+                  {{ fieldErrors.condition }}
+                </p>
+                <p v-else class="hint">良好 = 有使用痕迹但功能完好</p>
               </div>
 
-              <div class="field">
-                <span class="label">数量<span class="req">*</span></span>
-                <div class="stepper">
+              <div class="field" :class="{ 'has-err': fieldErrors.totalQty }">
+                <span id="donate-qty-label" class="label">数量<span class="req">*</span></span>
+                <div
+                  id="donate-qty"
+                  class="stepper"
+                  role="group"
+                  aria-labelledby="donate-qty-label"
+                  :aria-describedby="fieldErrors.totalQty ? 'donate-qty-err' : undefined"
+                  tabindex="-1"
+                >
                   <button type="button" aria-label="减少数量" :disabled="form.totalQty <= 1" @click="decQty">
                     −
                   </button>
@@ -105,7 +135,10 @@
                     ＋
                   </button>
                 </div>
-                <p class="hint">同款多件填总数，最多 20 件</p>
+                <p v-if="fieldErrors.totalQty" id="donate-qty-err" class="err" aria-live="polite">
+                  {{ fieldErrors.totalQty }}
+                </p>
+                <p v-else class="hint">同款多件填总数，最多 20 件</p>
               </div>
             </div>
 
@@ -116,6 +149,8 @@
                 v-model.number="form.stationId"
                 class="select"
                 :class="{ 'is-err': fieldErrors.stationId }"
+                :aria-invalid="!!fieldErrors.stationId"
+                :aria-describedby="fieldErrors.stationId ? 'donate-station-err' : 'donate-station-hint'"
                 @change="clearError('stationId')"
               >
                 <option :value="0">请选择驿站</option>
@@ -123,11 +158,15 @@
                   {{ station.name }}
                 </option>
               </select>
-              <p v-if="fieldErrors.stationId" class="err">{{ fieldErrors.stationId }}</p>
-              <p v-else-if="selectedStation" class="hint">
+              <p v-if="fieldErrors.stationId" id="donate-station-err" class="err" aria-live="polite">
+                {{ fieldErrors.stationId }}
+              </p>
+              <p v-else-if="selectedStation" id="donate-station-hint" class="hint">
                 {{ selectedStation.address }} ｜ 营业时间：{{ selectedStation.openHours }}
               </p>
-              <p v-else class="hint">请把实物送到该驿站，管理员核对后才会出现在「发现」页</p>
+              <p v-else id="donate-station-hint" class="hint">
+                请把实物送到该驿站，管理员核对后才会出现在「发现」页
+              </p>
             </div>
 
             <div class="field">
@@ -137,20 +176,25 @@
                   id="donate-desc"
                   v-model="form.description"
                   class="textarea"
+                  :class="{ 'is-err': fieldErrors.description }"
                   maxlength="200"
                   placeholder="写清使用痕迹、缺失配件、是否可议..."
+                  :aria-invalid="!!fieldErrors.description"
+                  :aria-describedby="fieldErrors.description ? 'donate-desc-err' : 'donate-desc-hint'"
                   @input="clearError('description')"
                   @blur="validateField('description')"
                 />
                 <span class="count">{{ form.description.length }} / 200</span>
               </div>
-              <p class="hint" :class="{ 'is-warn': descriptionTooShort }">
+              <p id="donate-desc-hint" class="hint" :class="{ 'is-warn': descriptionTooShort }" aria-live="polite">
                 至少 10 字。写清使用痕迹、缺失配件，能减少一半的追问
               </p>
-              <p v-if="fieldErrors.description" class="err">{{ fieldErrors.description }}</p>
+              <p v-if="fieldErrors.description" id="donate-desc-err" class="err" aria-live="polite">
+                {{ fieldErrors.description }}
+              </p>
             </div>
 
-            <div class="field">
+            <div id="donate-images" class="field" tabindex="-1">
               <span class="label">
                 物品照片<span class="dim">（建议上传，非必填）</span>
               </span>
@@ -234,7 +278,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
@@ -332,10 +376,41 @@ const descriptionTooShort = computed(() => {
 })
 const editBlocked = computed(() => isEdit && editStatus.value !== '' && editStatus.value !== 'REJECTED')
 
-// 描述不足 10 字直接禁用提交；其余必填项留到点击时做字段级提示
-const submitDisabled = computed(
-  () => submitting.value || compressing.value || form.description.trim().length < 10 || editBlocked.value,
-)
+// 空描述允许点提交，一次展示全部必填项错误；已输入但不足 10 字时禁用，
+// 避免用户以为 5 个字也能提交
+const submitDisabled = computed(() => {
+  const length = form.description.trim().length
+  return submitting.value || compressing.value || (length > 0 && length < 10) || editBlocked.value
+})
+
+const FIELD_ORDER = [
+  'title',
+  'categoryId',
+  'condition',
+  'totalQty',
+  'stationId',
+  'description',
+  'images',
+] as const
+
+const FIELD_IDS: Record<string, string> = {
+  title: 'donate-title',
+  categoryId: 'donate-category',
+  condition: 'donate-condition',
+  totalQty: 'donate-qty',
+  stationId: 'donate-station',
+  description: 'donate-desc',
+  images: 'donate-images',
+}
+
+/** 校验失败后把视口和焦点带到第一个出错字段，键盘/读屏用户不用自己找 */
+async function focusField(field: string): Promise<void> {
+  await nextTick()
+  const el = document.getElementById(FIELD_IDS[field] ?? '')
+  if (!el) return
+  el.scrollIntoView({ block: 'center' })
+  el.focus({ preventScroll: true })
+}
 
 function clearError(field: string): void {
   delete fieldErrors[field]
@@ -352,16 +427,16 @@ function validateField(field: 'title' | 'description'): void {
   else clearError(field)
 }
 
-/** 用同一份 zod schema 收集全部字段错误，返回是否通过 */
-function validateAll(): boolean {
+/** 用同一份 zod schema 收集全部字段错误，返回第一个出错字段（无错则 null） */
+function validateAll(): string | null {
   for (const key of Object.keys(fieldErrors)) delete fieldErrors[key]
   const parsed = donateItemSchema.safeParse({ ...form, images: [] })
-  if (parsed.success) return true
+  if (parsed.success) return null
   for (const issue of parsed.error.issues) {
     const key = String(issue.path[0] ?? '')
     if (key && !fieldErrors[key]) fieldErrors[key] = issue.message
   }
-  return false
+  return FIELD_ORDER.find((field) => fieldErrors[field]) ?? null
 }
 
 function pickCategory(id: number): void {
@@ -458,7 +533,11 @@ async function uploadPendingImages(): Promise<string[]> {
 async function submit(): Promise<void> {
   if (submitDisabled.value) return
   submitError.value = ''
-  if (!validateAll()) return
+  const firstError = validateAll()
+  if (firstError) {
+    void focusField(firstError)
+    return
+  }
 
   submitting.value = true
   try {
@@ -476,12 +555,21 @@ async function submit(): Promise<void> {
 
     // 跳转后仍需看到"送到哪、什么时候送"，所以用全局 toast 而不是页面内提示
     showToast(
-      `请将实物送至「${selectedStation.value?.name ?? '所选驿站'}」，营业时间 ${selectedStation.value?.openHours ?? '以驿站公告为准'}`,
+      isEdit ? '已重新提交，等待审核' : '提交成功，等待审核',
+      'success',
+      `请将实物送至「${selectedStation.value?.name ?? '所选驿站'}」，营业时间 ${selectedStation.value?.openHours ?? '以驿站公告为准'}。`,
     )
     await router.push({ path: '/my/records', query: { highlight: String(result.id) } })
   } catch (e) {
-    // 失败保留全部表单内容，用户改完或重试都能继续
-    submitError.value = e instanceof BizError ? e.message : '网络异常，请检查连接后重试'
+    // 服务端 1001 带字段名：把文案落回对应输入框并聚焦，而不是只弹一个 toast
+    if (e instanceof BizError && e.code === 1001 && e.field) {
+      fieldErrors[e.field] = e.message
+      submitError.value = ''
+      void focusField(e.field)
+    } else {
+      // 失败保留全部表单内容，用户改完或重试都能继续
+      submitError.value = e instanceof BizError ? e.message : '网络异常，请检查连接后重试'
+    }
   } finally {
     submitting.value = false
     uploading.value = false
@@ -536,7 +624,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-8);
   padding: var(--sp-12) var(--sp-16);
   margin-bottom: var(--sp-16);
-  color: var(--c-warning);
+  color: var(--c-warning-d);
   font-size: var(--fs-14);
 }
 
@@ -612,12 +700,25 @@ async function submit(): Promise<void> {
 .select:focus,
 .textarea:focus {
   border-color: var(--c-primary);
-  outline: none;
 }
 
 .input.is-err,
-.select.is-err {
+.select.is-err,
+.textarea.is-err {
   border-color: var(--c-danger);
+}
+
+/* 非输入框类字段（品类/成色/数量）用红色描边 + 红色标签表达出错 */
+.field.has-err .label {
+  color: var(--c-danger);
+}
+
+.field.has-err .chips,
+.field.has-err .seg,
+.field.has-err .stepper {
+  outline: 1px dashed var(--c-danger);
+  outline-offset: 4px;
+  border-radius: var(--r-8);
 }
 
 .hint {

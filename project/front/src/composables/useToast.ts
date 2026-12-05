@@ -6,16 +6,24 @@ export type ToastVariant = 'success' | 'error' | 'warning'
 
 export interface ToastItem {
   id: number
+  /** 标题：一句话说清结果，例如"已取消预约" */
   message: string
   variant: ToastVariant
+  /** 补充说明：下一步该做什么，例如"数量已归还，需要重新预约" */
+  detail?: string
 }
 
 const toasts = reactive<ToastItem[]>([])
 let seq = 0
 
-export function showToast(message: string, variant: ToastVariant = 'success', duration = 3000): void {
+export function showToast(
+  message: string,
+  variant: ToastVariant = 'success',
+  detail?: string,
+  duration = 3000,
+): void {
   const id = ++seq
-  toasts.push({ id, message, variant })
+  toasts.push({ id, message, variant, detail })
   window.setTimeout(() => dismissToast(id), duration)
 }
 

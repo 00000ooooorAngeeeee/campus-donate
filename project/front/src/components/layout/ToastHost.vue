@@ -9,7 +9,10 @@
         role="status"
       >
         <span class="ic" aria-hidden="true">{{ iconOf(toast.variant) }}</span>
-        <p class="message">{{ toast.message }}</p>
+        <div class="content">
+          <p class="title">{{ toast.message }}</p>
+          <p v-if="toast.detail" class="detail">{{ toast.detail }}</p>
+        </div>
         <button type="button" class="close" aria-label="关闭提示" @click="dismissToast(toast.id)">
           ×
         </button>
@@ -94,12 +97,23 @@ function iconOf(variant: ToastVariant): string {
   background: var(--c-danger);
 }
 
-.message {
+.content {
   flex: 1;
   min-width: 0;
+}
+
+.title {
   font-size: var(--fs-14);
-  line-height: 1.6;
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--c-ink-800);
+}
+
+.detail {
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  color: var(--c-ink-400);
 }
 
 .close {

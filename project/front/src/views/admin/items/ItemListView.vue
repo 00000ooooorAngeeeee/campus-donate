@@ -1,15 +1,14 @@
 <template>
   <div class="ilist">
     <!-- 五 Tab 分组 + 角标（原型 06：按状态分组而非状态筛选，符合"处理积压"的任务模型） -->
-    <div class="atabs" role="tablist">
+    <div class="atabs" role="group" aria-label="批次状态">
       <button
         v-for="t in TABS"
         :key="t.status"
         class="atab"
         :class="{ on: activeTab === t.status }"
         type="button"
-        role="tab"
-        :aria-selected="activeTab === t.status"
+        :aria-pressed="activeTab === t.status"
         @click="switchTab(t.status)"
       >
         {{ t.label }} <span class="c">{{ counts[t.status] ?? 0 }}</span>
@@ -26,7 +25,14 @@
         @keyup.enter="reload"
         @clear="reload"
       />
-      <el-select v-model="categoryId" class="catsel" placeholder="全部品类" clearable @change="reload">
+      <el-select
+        v-model="categoryId"
+        class="catsel"
+        placeholder="全部品类"
+        aria-label="按品类筛选"
+        clearable
+        @change="reload"
+      >
         <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
       <div v-if="activeTab === 'PENDING'" class="right">
@@ -36,30 +42,35 @@
     </div>
 
     <div class="card">
-      <!-- 加载失败：给出原因与重试（四态之二，不复用空态） -->
-      <div v-if="error" class="state">
-        <div class="ico">!</div>
-        <h4>没能加载出来</h4>
-        <p>{{ error }}</p>
-        <el-button type="primary" @click="reload">重新加载</el-button>
-      </div>
-
-      <template v-else>
-        <el-table
-          ref="tableRef"
-          v-loading="loading"
-          :data="rows"
-          row-key="id"
-          class="tb"
-          @selection-change="onSelectionChange"
-        >
+      <!-- 四态统一交给 AsyncState：首屏骨架、失败重试、无权限、按 Tab 定制的空态 -->
+      <AsyncState
+        :loading="loading && rows.length === 0"
+        :error="error"
+        :forbidden="errorCode === 1003"
+        :empty="!loading && !error && rows.length === 0"
+        @retry="fetchList"
+      >
+        <div class="table-scroll">
+          <el-table
+            ref="tableRef"
+            v-loading="loading"
+            :data="rows"
+            row-key="id"
+            class="tb"
+            @selection-change="onSelectionChange"
+          >
           <!-- 跨页保留勾选：reserve-selection + row-key（原型 06 交互说明第 2 条） -->
           <el-table-column v-if="showSelection" type="selection" width="40" reserve-selection />
           <el-table-column label="图片" width="64">
             <template #default="{ row }">
               <div class="thumb-s ph">
-                <img v-if="row.images.length" :src="'/uploads/' + row.images[0]" alt="物品照片" loading="lazy" />
-                <span v-else>暂无</span>
+                <BlurUpImage
+                  v-if="row.images.length"
+                  :src="'/uploads/' + row.images[0]"
+                  alt="物品照片"
+                  ratio="1 / 1"
+                />
+                <span v-else role="img" aria-label="物品照片，暂未上传">暂无</span>
               </div>
             </template>
           </el-table-column>
@@ -98,33 +109,26 @@
             <template #default="{ row }">
               <div class="ops">
                 <template v-if="row.status === 'PENDING'">
-                  <a @click="approve(row as AdminItemRow)">通过</a>
-                  <a class="danger" @click="openReject(row as AdminItemRow, 'reject')">驳回</a>
-                  <a @click="openDetail(row as AdminItemRow)">详情</a>
+                  <button type="button" class="lk" @click="approve(row as AdminItemRow)">通过</button>
+                  <button type="button" class="lk danger" @click="openReject(row as AdminItemRow, 'reject')">驳回</button>
+                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
                 </template>
                 <template v-else-if="row.status === 'RECEIVING'">
-                  <a @click="openReceive(row as AdminItemRow)">收货确认</a>
-                  <a class="danger" @click="openReject(row as AdminItemRow, 'return')">退回</a>
+                  <button type="button" class="lk" @click="openReceive(row as AdminItemRow)">收货确认</button>
+                  <button type="button" class="lk danger" @click="openReject(row as AdminItemRow, 'return')">退回</button>
                 </template>
                 <template v-else-if="row.status === 'ON_SHELF'">
-                  <a class="danger" @click="offline(row as AdminItemRow)">下架</a>
-                  <a @click="openDetail(row as AdminItemRow)">详情</a>
+                  <button type="button" class="lk danger" @click="offline(row as AdminItemRow)">下架</button>
+                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
                 </template>
                 <template v-else>
-                  <a @click="openDetail(row as AdminItemRow)">详情</a>
+                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
                 </template>
               </div>
             </template>
           </el-table-column>
-          <template #empty>
-            <!-- 空态：说明为什么空 + 下一步（四态之三，文案区分场景） -->
-            <div class="state">
-              <div class="ico">□</div>
-              <h4>{{ emptyCopy.title }}</h4>
-              <p>{{ emptyCopy.desc }}</p>
-            </div>
-          </template>
         </el-table>
+        </div>
 
         <div class="pgn">
           <span class="total">共 {{ total }} 条</span>
@@ -137,13 +141,37 @@
             :pager-count="5"
           />
         </div>
-      </template>
+
+        <template #skeleton>
+          <div class="sk-table" aria-hidden="true">
+            <div class="sk-thead" />
+            <div v-for="n in PAGE_SIZE" :key="n" class="sk-tr">
+              <div class="sk-cell sk-w40" />
+              <div class="sk-cell sk-w24" />
+              <div class="sk-cell sk-w16" />
+              <div class="sk-cell sk-w16" />
+              <div class="sk-cell sk-w12" />
+            </div>
+          </div>
+        </template>
+
+        <template #empty>
+          <div class="table-empty">
+            <EmptyState
+              :title="emptyCopy.title"
+              :description="emptyCopy.desc"
+              :action-text="emptyActionText"
+              @action="onEmptyAction"
+            />
+          </div>
+        </template>
+      </AsyncState>
     </div>
 
     <!-- 选中浮动条：跨页选择提示 + 清空（原型 06 交互说明第 2 条） -->
     <div v-if="selectedRows.length && activeTab === 'PENDING'" class="selbar">
       已选 {{ selectedRows.length }} 项
-      <a @click="clearSelection">清空</a>
+      <button type="button" class="lk" @click="clearSelection">清空</button>
     </div>
 
     <!-- 驳回 / 退回弹窗：原因必填（≥5 字），空则禁用确认 -->
@@ -172,15 +200,16 @@
           show-word-limit
           placeholder="请填写原因，捐赠人将看到这段文字（至少 5 个字）"
         />
-        <div v-if="rejectDlg.reason.trim().length > 0 && rejectDlg.reason.trim().length < 5" class="err">
-          驳回原因至少 5 个字
+        <div v-if="rejectDlg.reason.trim().length > 0 && !rejectValid" class="err" aria-live="polite">
+          {{ rejectError }}
         </div>
+        <div v-if="rejectDlg.serverError" class="err" aria-live="polite">{{ rejectDlg.serverError }}</div>
       </div>
       <template #footer>
         <el-button @click="rejectDlg.visible = false">取消</el-button>
         <el-button
           type="primary"
-          :disabled="rejectDlg.reason.trim().length < 5"
+          :disabled="!rejectValid"
           :loading="rejectDlg.submitting"
           @click="confirmReject"
         >
@@ -208,10 +237,20 @@
         <div v-if="receiveMismatch" class="warn-line">
           <b>注意：</b>实收数量与申报不一致的情况将记入流转履历，并通知捐赠人。
         </div>
+        <div v-if="!receiveValid" class="err" aria-live="polite">{{ receiveError }}</div>
+        <div v-if="receiveDlg.serverError" class="err" aria-live="polite">{{ receiveDlg.serverError }}</div>
       </div>
       <template #footer>
         <el-button @click="receiveDlg.visible = false">取消</el-button>
-        <el-button class="confirm-in" type="primary" :loading="receiveDlg.submitting" @click="confirmReceive">确认入库</el-button>
+        <el-button
+          class="confirm-in"
+          type="primary"
+          :disabled="!receiveValid"
+          :loading="receiveDlg.submitting"
+          @click="confirmReceive"
+        >
+          确认入库
+        </el-button>
       </template>
     </el-dialog>
 
@@ -250,15 +289,15 @@
           show-word-limit
           placeholder="请填写统一原因（至少 5 个字）"
         />
-        <div v-if="batchRejectDlg.reason.trim().length > 0 && batchRejectDlg.reason.trim().length < 5" class="err">
-          驳回原因至少 5 个字
+        <div v-if="batchRejectDlg.reason.trim().length > 0 && !batchRejectValid" class="err" aria-live="polite">
+          {{ batchRejectError }}
         </div>
       </div>
       <template #footer>
         <el-button @click="batchRejectDlg.visible = false">取消</el-button>
         <el-button
           type="primary"
-          :disabled="batchRejectDlg.reason.trim().length < 5"
+          :disabled="!batchRejectValid"
           :loading="batchRejectDlg.submitting"
           @click="confirmBatchReject"
         >
@@ -278,7 +317,6 @@ import {
   ElInput,
   ElInputNumber,
   ElLoadingDirective,
-  ElMessage,
   ElMessageBox,
   ElOption,
   ElPagination,
@@ -287,8 +325,12 @@ import {
   ElTableColumn,
   type TableInstance,
 } from 'element-plus'
+import AsyncState from '@/components/base/AsyncState.vue'
+import BlurUpImage from '@/components/base/BlurUpImage.vue'
+import EmptyState from '@/components/base/EmptyState.vue'
+import { showToast } from '@/composables/useToast'
 import { fetchAdminItems, approveItem, rejectItem, receiveItem, offlineItem } from '@/api/admin'
-import { BizError, CONDITION_TEXT, ITEM_STATUS_TEXT, type AdminItemRow } from '@/types'
+import { BizError, CONDITION_TEXT, ITEM_STATUS_TEXT, receiveSchema, rejectSchema, type AdminItemRow } from '@/types'
 
 // script setup 约定：v 开头的局部变量会被识别为模板指令
 const vLoading = ElLoadingDirective
@@ -314,6 +356,7 @@ const counts = ref<Record<string, number>>({})
 const categories = ref<{ id: number; name: string }[]>([])
 const loading = ref(false)
 const error = ref('')
+const errorCode = ref<number | null>(null)
 const selectedRows = ref<AdminItemRow[]>([])
 const tableRef = ref<TableInstance>()
 
@@ -322,6 +365,12 @@ let keywordTimer: ReturnType<typeof setTimeout> | null = null
 
 const showSelection = computed(() => activeTab.value === 'PENDING' || activeTab.value === 'RECEIVING')
 const emptyCopy = computed(() => TABS.find((t) => t.status === activeTab.value)?.empty ?? { title: '', desc: '' })
+// 空态不止说明"没有"，还要给一个能立刻做的下一步
+const emptyActionText = computed(() => (activeTab.value === 'PENDING' ? '刷新看看' : '看待审核'))
+function onEmptyAction(): void {
+  if (activeTab.value === 'PENDING') fetchList()
+  else switchTab('PENDING')
+}
 const receiveMismatch = computed(
   () => receiveDlg.item != null && receiveDlg.actualQty !== receiveDlg.item.totalQty,
 )
@@ -331,14 +380,41 @@ const rejectDlg = reactive({
   kind: 'reject' as 'reject' | 'return',
   item: null as AdminItemRow | null,
   reason: '',
+  serverError: '',
   submitting: false,
 })
 const receiveDlg = reactive({
   visible: false,
   item: null as AdminItemRow | null,
   actualQty: 1,
+  serverError: '',
   submitting: false,
 })
+
+// 驳回原因/实收数量直接用共享 schema 校验，文案与后端同源
+const rejectValid = computed(() => rejectSchema.safeParse({ reason: rejectDlg.reason }).success)
+const rejectError = computed(() => {
+  const parsed = rejectSchema.safeParse({ reason: rejectDlg.reason })
+  return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')
+})
+const receiveValid = computed(() => receiveSchema.safeParse({ actualQty: receiveDlg.actualQty }).success)
+const receiveError = computed(() => {
+  const parsed = receiveSchema.safeParse({ actualQty: receiveDlg.actualQty })
+  return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')
+})
+const batchRejectValid = computed(() => rejectSchema.safeParse({ reason: batchRejectDlg.reason }).success)
+const batchRejectError = computed(() => {
+  const parsed = rejectSchema.safeParse({ reason: batchRejectDlg.reason })
+  return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')
+})
+
+/** 弹窗里的字段聚焦：错误落在哪个字段就把视口带过去 */
+function focusById(id: string): void {
+  const el = document.getElementById(id)
+  if (!el) return
+  el.scrollIntoView({ block: 'center' })
+  el.focus({ preventScroll: true })
+}
 const detailDlg = reactive({ visible: false, item: null as AdminItemRow | null })
 const batchRejectDlg = reactive({ visible: false, reason: '', submitting: false })
 
@@ -347,6 +423,7 @@ const batchRejectDlg = reactive({ visible: false, reason: '', submitting: false 
 async function fetchList(): Promise<void> {
   loading.value = true
   error.value = ''
+  errorCode.value = null
   const seq = ++fetchSeq
   try {
     const data = await fetchAdminItems({
@@ -364,6 +441,7 @@ async function fetchList(): Promise<void> {
   } catch (e) {
     if (seq !== fetchSeq) return
     error.value = e instanceof BizError ? e.message : '网络连接不太稳定，请检查后重试'
+    errorCode.value = e instanceof BizError ? e.code : null
   } finally {
     if (seq === fetchSeq) loading.value = false
   }
@@ -415,7 +493,7 @@ function clearSelection(): void {
 async function approve(row: AdminItemRow): Promise<void> {
   try {
     await approveItem(row.id)
-    ElMessage.success('已通过审核，等待实物送达驿站')
+    showToast('已通过审核', 'success', '等待实物送达驿站后做收货确认。')
     clearSelection()
     fetchList()
   } catch (e) {
@@ -427,20 +505,36 @@ function openReject(row: AdminItemRow, kind: 'reject' | 'return'): void {
   rejectDlg.kind = kind
   rejectDlg.item = row
   rejectDlg.reason = ''
+  rejectDlg.serverError = ''
   rejectDlg.visible = true
 }
 
 async function confirmReject(): Promise<void> {
   if (!rejectDlg.item) return
+  rejectDlg.serverError = ''
+  if (!rejectValid.value) {
+    focusById('reject-reason')
+    return
+  }
   rejectDlg.submitting = true
   try {
     await rejectItem(rejectDlg.item.id, rejectDlg.reason.trim())
-    ElMessage.success(rejectDlg.kind === 'reject' ? '已驳回，等待捐赠人修改重提' : '已退回，等待捐赠人处理')
+    showToast(
+      rejectDlg.kind === 'reject' ? '已驳回' : '已退回',
+      'success',
+      rejectDlg.kind === 'reject' ? '等待捐赠人修改后重新提交。' : '等待捐赠人处理。',
+    )
     rejectDlg.visible = false
     clearSelection()
     fetchList()
   } catch (e) {
-    showErr(e)
+    // 1001 带字段名：把后端文案落回原因输入框，而不是只弹 toast
+    if (e instanceof BizError && e.code === 1001 && e.field === 'reason') {
+      rejectDlg.serverError = e.message
+      focusById('reject-reason')
+    } else {
+      showErr(e)
+    }
   } finally {
     rejectDlg.submitting = false
   }
@@ -449,19 +543,34 @@ async function confirmReject(): Promise<void> {
 function openReceive(row: AdminItemRow): void {
   receiveDlg.item = row
   receiveDlg.actualQty = row.totalQty
+  receiveDlg.serverError = ''
   receiveDlg.visible = true
 }
 
 async function confirmReceive(): Promise<void> {
   if (!receiveDlg.item) return
+  receiveDlg.serverError = ''
+  if (!receiveValid.value) {
+    focusById('receive-qty')
+    return
+  }
   receiveDlg.submitting = true
   try {
     const res = await receiveItem(receiveDlg.item.id, receiveDlg.actualQty)
-    ElMessage.success(`已入库，入库编号 ${res.code}${res.adjusted ? `（申报 ${receiveDlg.item.totalQty} 件，实收 ${res.totalQty} 件，已记入履历）` : ''}`)
+    showToast(
+      '已入库',
+      'success',
+      `入库编号 ${res.code}${res.adjusted ? `（申报 ${receiveDlg.item.totalQty} 件，实收 ${res.totalQty} 件，已记入履历）` : ''}`,
+    )
     receiveDlg.visible = false
     fetchList()
   } catch (e) {
-    showErr(e)
+    if (e instanceof BizError && e.code === 1001 && e.field === 'actualQty') {
+      receiveDlg.serverError = e.message
+      focusById('receive-qty')
+    } else {
+      showErr(e)
+    }
   } finally {
     receiveDlg.submitting = false
   }
@@ -479,7 +588,7 @@ async function offline(row: AdminItemRow): Promise<void> {
   }
   try {
     await offlineItem(row.id)
-    ElMessage.success('已下架')
+    showToast('已下架', 'success', '该批次不再公开展示。')
     fetchList()
   } catch (e) {
     // 3006：有未领取预约 → 弹窗说明数量与出路，不是冷冰冰的"操作失败"
@@ -521,6 +630,10 @@ function openBatchReject(): void {
 }
 
 async function confirmBatchReject(): Promise<void> {
+  if (!batchRejectValid.value) {
+    focusById('batch-reject-reason')
+    return
+  }
   batchRejectDlg.submitting = true
   const reason = batchRejectDlg.reason.trim()
   const results = await Promise.allSettled(selectedRows.value.map((r) => rejectItem(r.id, reason)))
@@ -533,9 +646,13 @@ function reportBatch(results: PromiseSettledResult<unknown>[], action: string): 
   const ok = results.filter((r) => r.status === 'fulfilled').length
   const fail = results.length - ok
   if (fail === 0) {
-    ElMessage.success(`已${action} ${ok} 个批次`)
+    showToast(`已${action} ${ok} 个批次`, 'success')
   } else {
-    ElMessage.warning(`${action}完成：成功 ${ok} 条，失败 ${fail} 条（可能与他人操作冲突，列表已刷新）`)
+    showToast(
+      `${action}完成`,
+      'warning',
+      `成功 ${ok} 条，失败 ${fail} 条（可能与他人操作冲突，列表已刷新）。`,
+    )
   }
   clearSelection()
   fetchList()
@@ -544,7 +661,7 @@ function reportBatch(results: PromiseSettledResult<unknown>[], action: string): 
 // ---- 杂项 ----
 
 function showErr(e: unknown): void {
-  ElMessage.error(e instanceof BizError ? e.message : '操作失败，请稍后重试')
+  showToast('操作失败', 'error', e instanceof BizError ? e.message : '请稍后重试。')
 }
 
 function fmt(d: string | null): string {
@@ -622,6 +739,10 @@ fetchList()
 .toolbar .catsel {
   width: 150px;
 }
+/* Element Plus 默认占位色 #a8abb2 在白底上只有 2.29:1，换成能读的中性色 */
+.toolbar :deep(.catsel .el-select__placeholder) {
+  color: var(--c-ink-500);
+}
 .toolbar .right {
   margin-left: auto;
   display: flex;
@@ -632,6 +753,21 @@ fetchList()
   border: 1px solid var(--c-line);
   border-radius: 8px;
   overflow: hidden;
+}
+
+/* 窄屏把横向滚动交给外层容器，单元格宽度保持不变 */
+.table-scroll {
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table-scroll :deep(.tb) {
+    min-width: 860px;
+  }
 }
 
 /* Element Plus 表格贴合原型 .tb 的视觉 */
@@ -664,7 +800,7 @@ fetchList()
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b4b4ac;
+  color: var(--c-ink-400);
   font-size: 10px;
 }
 .thumb-s img {
@@ -687,15 +823,20 @@ fetchList()
   gap: 10px;
   font-size: 12px;
 }
-.ops a {
+.ops .lk {
+  /* 表格里的操作用按钮实现：可 Tab 到、可按回车，外观仍保持文字链接 */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--c-primary);
   cursor: pointer;
   white-space: nowrap;
 }
-.ops a:hover {
+.ops .lk:hover {
   text-decoration: underline;
 }
-.ops a.danger {
+.ops .lk.danger {
   color: var(--c-danger);
 }
 
@@ -766,7 +907,11 @@ fetchList()
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
   z-index: 10;
 }
-.selbar a {
+.selbar .lk {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: #fff;
   cursor: pointer;
   text-decoration: underline;
@@ -792,7 +937,7 @@ fetchList()
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: #b8b8b0;
+  color: var(--c-ink-300);
   margin-bottom: 14px;
 }
 .state h4 {
@@ -855,7 +1000,7 @@ fetchList()
 }
 .warn-text {
   font-size: 12px;
-  color: var(--c-warning);
+  color: var(--c-warning-d);
 }
 .warn-line {
   margin-top: 10px;
@@ -892,5 +1037,67 @@ fetchList()
 }
 .danger-text {
   color: var(--c-danger);
+}
+
+/* ---------- 表格骨架：行高对齐真实表格，加载完成不推动分页 ---------- */
+.sk-table {
+  padding: var(--sp-8) var(--sp-12);
+}
+
+.sk-thead {
+  height: 38px;
+  margin-bottom: var(--sp-4);
+  border-radius: var(--r-4);
+  background: var(--c-bg-soft);
+}
+
+.sk-tr {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-24);
+  height: 62px;
+  padding: 0 var(--sp-4);
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.sk-cell {
+  height: 12px;
+  border-radius: var(--r-4);
+  background: var(--c-ink-100);
+  animation: sk-pulse calc(var(--dur-slow) * 3) ease-in-out infinite;
+}
+
+.sk-w40 {
+  width: 40%;
+}
+
+.sk-w24 {
+  width: 24%;
+}
+
+.sk-w16 {
+  width: 16%;
+}
+
+.sk-w12 {
+  width: 12%;
+}
+
+/* 空态占位与骨架同高，避免表格消失后整页高度骤降 */
+.table-empty {
+  min-height: 640px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 </style>

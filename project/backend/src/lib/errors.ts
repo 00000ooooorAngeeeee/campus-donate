@@ -2,11 +2,14 @@
 // message 必须是可直接展示给用户的中文文案（前端不做二次翻译）
 export class BizError extends Error {
   readonly code: number
+  /** 1001 时记录出错字段，前端据此把文案落回对应输入框 */
+  readonly field?: string
 
-  constructor(code: number, message: string) {
+  constructor(code: number, message: string, field?: string) {
     super(message)
     this.name = 'BizError'
     this.code = code
+    this.field = field
   }
 }
 

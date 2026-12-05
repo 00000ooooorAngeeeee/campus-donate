@@ -18,7 +18,27 @@ export const useDictStore = defineStore('dict', {
     categoriesAt: 0,
     stationsAt: 0,
   }),
+  getters: {
+    /** 1 小时内取过即视为新鲜；过期后重新拉取 */
+    categoriesFresh: (s) => s.categories.length > 0 && Date.now() - s.categoriesAt < CACHE_TTL,
+    stationsFresh: (s) => s.stations.length > 0 && Date.now() - s.stationsAt < CACHE_TTL,
+  },
   actions: {
+    /**
+     * 发现页/捐赠页的列表接口会顺带返回字典，这里把它写进同一份 1 小时缓存，
+     * 下次进入页面时筛选条可先用缓存渲染，不必等列表请求返回
+     */
+    setFromList(categories: Category[], stations: Station[]): void {
+      if (categories.length) {
+        this.categories = categories
+        this.categoriesAt = Date.now()
+      }
+      if (stations.length) {
+        this.stations = stations
+        this.stationsAt = Date.now()
+      }
+    },
+
     /** force = true 时跳过缓存（后台改了品类/驿站后手动刷新） */
     async ensureCategories(force = false): Promise<Category[]> {
       if (!force && this.categories.length > 0 && Date.now() - this.categoriesAt < CACHE_TTL) {
