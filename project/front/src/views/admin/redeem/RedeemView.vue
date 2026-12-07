@@ -32,21 +32,31 @@
               <span id="redeem-hint" class="k-hint">扫码枪可直接输入，回车即核销</span>
             </div>
 
-            <button class="btn-main" type="button" :disabled="code.length < 8 || submitting" @click="tryRedeem">
+            <button
+              class="btn-main"
+              type="button"
+              :disabled="code.length < 8 || submitting"
+              @click="tryRedeem"
+            >
               {{ submitting ? '核销中…' : '核 销' }}
             </button>
 
             <!-- 成功结果卡：物品 / 数量 / 领取人 / 批次剩余 四件事必须齐全 -->
             <div v-if="result" class="ok" role="status" aria-live="polite">
               <div class="h"><span class="i">✓</span>核销成功</div>
-              <div class="kv"><span>物品</span>　<b>{{ result.itemTitle }}</b></div>
               <div class="kv">
-                <span>数量</span>　<b>{{ result.qty }} 件</b>　｜　领取人　<b>{{ result.receiverName }} · {{ result.receiverStudentNo }}</b>
+                <span>物品</span>&nbsp;<b>{{ result.itemTitle }}</b>
               </div>
               <div class="kv">
-                <span>批次状态</span>　<b>{{
-                  result.itemClosed ? '已全部领完，批次完结' : `剩余 ${result.remaining} 件，继续在架`
-                }}</b>
+                <span>数量</span>&nbsp;<b>{{ result.qty }} 件</b>&nbsp;｜&nbsp;领取人&nbsp;<b
+                  >{{ result.receiverName }} · {{ result.receiverStudentNo }}</b
+                >
+              </div>
+              <div class="kv">
+                <span>批次状态</span>&nbsp;<b
+                  >{ result.itemClosed ? '已全部领完，批次完结' : `剩余 ${result.remaining}
+                  件，继续在架` }}</b
+                >
               </div>
             </div>
 
@@ -73,47 +83,65 @@
               <span class="dim f11">按到期时间升序，快过期的排前面</span>
             </div>
             <div class="card-bd wait">
-              <div v-for="row in pendingRows" :key="row.code" class="wrow" :class="{ urgent: isUrgent(row) }">
+              <div
+                v-for="row in pendingRows"
+                :key="row.code"
+                class="wrow"
+                :class="{ urgent: isUrgent(row) }"
+              >
                 <span class="cd">{{ row.code }}</span>
                 <span class="nm">
                   {{ row.itemTitle }}
-                  <span>{{ row.receiverName }} · {{ row.receiverStudentNo }} · {{ row.qty }} 件</span>
+                  <span
+                    >{{ row.receiverName }} · {{ row.receiverStudentNo }} · {{ row.qty }} 件</span
+                  >
                 </span>
                 <span class="lt">{{ remainText(row) }}</span>
-                <span class="go"><button type="button" class="lk" @click="redeemFromRow(row)">核销</button></span>
+                <span class="go"
+                  ><button type="button" class="lk" @click="redeemFromRow(row)">核销</button></span
+                >
               </div>
-              <div v-if="!pendingRows.length" class="wempty">当前没有待领取的预约，有新的预约后会出现在这里</div>
+              <div v-if="!pendingRows.length" class="wempty">
+                当前没有待领取的预约，有新的预约后会出现在这里
+              </div>
             </div>
           </div>
 
           <div class="card mt20">
             <div class="card-hd">
               <h3>最近核销记录</h3>
-              <span class="dim f11">今日已核销 {{ today?.stats.orders ?? 0 }} 单 / {{ today?.stats.pieces ?? 0 }} 件</span>
+              <span class="dim f11"
+                >今日已核销 {{ today?.stats.orders ?? 0 }} 单 /
+                {{ today?.stats.pieces ?? 0 }} 件</span
+              >
             </div>
             <div class="table-scroll">
               <table class="rec-tb">
-              <thead>
-                <tr>
-                  <th scope="col">领取码</th>
-                  <th scope="col">物品 / 数量</th>
-                  <th scope="col">核销时间</th>
-                  <th scope="col">操作人</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in today?.redeemedToday ?? []" :key="r.code">
-                  <td>{{ r.code }}</td>
-                  <td class="t-ellipsis">{{ r.itemTitle }}<em>×{{ r.qty }}</em></td>
-                  <td>{{ fmt(r.collectedAt) }}</td>
-                  <td>{{ r.operatorNo }}</td>
-                </tr>
-              </tbody>
-              <tbody v-if="!today || !today.redeemedToday.length">
-                <tr>
-                  <td colspan="4" class="t-empty">今日还没有核销记录，完成第一单后会出现在这里</td>
-                </tr>
-              </tbody>
+                <thead>
+                  <tr>
+                    <th scope="col">领取码</th>
+                    <th scope="col">物品 / 数量</th>
+                    <th scope="col">核销时间</th>
+                    <th scope="col">操作人</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in today?.redeemedToday ?? []" :key="r.code">
+                    <td>{{ r.code }}</td>
+                    <td class="t-ellipsis">
+                      {{ r.itemTitle }}<em>×{{ r.qty }}</em>
+                    </td>
+                    <td>{{ fmt(r.collectedAt) }}</td>
+                    <td>{{ r.operatorNo }}</td>
+                  </tr>
+                </tbody>
+                <tbody v-if="!today || !today.redeemedToday.length">
+                  <tr>
+                    <td colspan="4" class="t-empty">
+                      今日还没有核销记录，完成第一单后会出现在这里
+                    </td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
@@ -713,7 +741,12 @@ function fmt(d: string): string {
 
 .sk-card {
   border-radius: var(--r-8);
-  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background: linear-gradient(
+    90deg,
+    var(--c-ink-100) 25%,
+    var(--c-bg-soft) 37%,
+    var(--c-ink-100) 63%
+  );
   background-size: 400% 100%;
   animation: sk-pulse calc(var(--dur-slow) * 3.5) ease-in-out infinite;
 }

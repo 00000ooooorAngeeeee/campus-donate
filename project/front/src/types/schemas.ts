@@ -29,7 +29,10 @@ export const donateItemSchema = z.object({
     .min(4, '标题至少 4 个字，请写清物品名称与规格')
     .max(40, '标题不超过 40 个字，请精简后重试'),
   categoryId: z
-    .number({ required_error: '请选择品类，领取者要靠它找到物品', invalid_type_error: '请选择品类' })
+    .number({
+      required_error: '请选择品类，领取者要靠它找到物品',
+      invalid_type_error: '请选择品类',
+    })
     .int('请选择品类')
     .positive('请选择品类，领取者要靠它找到物品'),
   condition: conditionSchema,
@@ -39,7 +42,10 @@ export const donateItemSchema = z.object({
     .min(1, '数量至少 1 件')
     .max(20, '数量需在 1—20 件之间，超过建议分批提交'),
   stationId: z
-    .number({ required_error: '请选择送达驿站，审核通过后需把实物送过去', invalid_type_error: '请选择送达驿站' })
+    .number({
+      required_error: '请选择送达驿站，审核通过后需把实物送过去',
+      invalid_type_error: '请选择送达驿站',
+    })
     .int('请选择送达驿站')
     .positive('请选择送达驿站，审核通过后需把实物送过去'),
   description: z

@@ -15,9 +15,7 @@
       </RouterLink>
     </nav>
 
-    <div class="side-foot">
-      管理员 {{ adminNo || '-' }}<br />学生资助中心
-    </div>
+    <div class="side-foot">管理员 {{ adminNo || '-' }}<br />学生资助中心</div>
   </aside>
 </template>
 

@@ -1,5 +1,4 @@
 // 统一响应包装：所有接口都经 ok/fail 出口，避免裸 res.json 造成格式漂移
-import type { Response } from 'express'
 
 export interface Envelope<T> {
   code: number
@@ -11,7 +10,11 @@ export interface Envelope<T> {
 export const ok = <T>(data: T): Envelope<T> => ({ code: 0, message: 'ok', data })
 
 /** 失败响应体（HTTP 状态码由 httpStatusOf 映射，见架构文档 §7） */
-export const fail = <T = null>(code: number, message: string, data: T = null as T): Envelope<T> => ({
+export const fail = <T = null>(
+  code: number,
+  message: string,
+  data: T = null as T,
+): Envelope<T> => ({
   code,
   message,
   data,

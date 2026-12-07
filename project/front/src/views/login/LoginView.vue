@@ -10,9 +10,18 @@
         <h1>把用不上的东西，<br />交到下一位同学手里</h1>
         <p class="slogan">本校毕业季闲置物品捐赠与领取平台</p>
 
-        <div class="feat"><span class="no">1</span><div><b>六项填完就能捐</b><span>不填一堆字段，照片会自动压缩</span></div></div>
-        <div class="feat"><span class="no">2</span><div><b>每件物品都有流转履历</b><span>谁捐的、何时入库、被谁领走，全程可查</span></div></div>
-        <div class="feat"><span class="no">3</span><div><b>减碳量看得见</b><span>你的每次捐赠都会被折算成 CO₂e 减排</span></div></div>
+        <div class="feat">
+          <span class="no">1</span>
+          <div><b>六项填完就能捐</b><span>不填一堆字段，照片会自动压缩</span></div>
+        </div>
+        <div class="feat">
+          <span class="no">2</span>
+          <div><b>每件物品都有流转履历</b><span>谁捐的、何时入库、被谁领走，全程可查</span></div>
+        </div>
+        <div class="feat">
+          <span class="no">3</span>
+          <div><b>减碳量看得见</b><span>你的每次捐赠都会被折算成 CO₂e 减排</span></div>
+        </div>
 
         <div class="lg-art">
           <div class="ph"><span>插画占位 · 毕业季 · 旧物传递</span></div>
@@ -66,7 +75,12 @@
                 @input="fieldError.password = ''"
                 @keydown.enter.prevent="submit"
               />
-              <button type="button" class="eye" :aria-label="showPwd ? '隐藏密码' : '显示密码'" @click="showPwd = !showPwd">
+              <button
+                type="button"
+                class="eye"
+                :aria-label="showPwd ? '隐藏密码' : '显示密码'"
+                @click="showPwd = !showPwd"
+              >
                 {{ showPwd ? '隐藏' : '显示' }}
               </button>
             </div>
@@ -80,16 +94,28 @@
           </div>
 
           <button class="btn-login" type="submit" :disabled="submitting || lockSeconds > 0">
-            {{ lockSeconds > 0 ? `已锁定，${lockSeconds}s 后可重试` : submitting ? '登录中…' : '登 录' }}
+            {{
+              lockSeconds > 0
+                ? `已锁定，${lockSeconds}s 后可重试`
+                : submitting
+                  ? '登录中…'
+                  : '登 录'
+            }}
           </button>
         </form>
 
         <!-- 演示账号卡：仅开发环境显示（原型 01 交互说明第 4 条） -->
         <div v-if="isDev" class="demo">
           <b>演示账号</b>
-          <button type="button" class="demo-row" @click="fill('admin', 'admin123')">管理员　<code>admin</code> / <code>admin123</code></button>
-          <button type="button" class="demo-row" @click="fill('2022010101', '123456')">学生　　<code>2022010101</code> / <code>123456</code></button>
-          <button type="button" class="demo-row" @click="fill('2023010202', '123456')">学生（无记录）<code>2023010202</code> / <code>123456</code></button>
+          <button type="button" class="demo-row" @click="fill('admin', 'admin123')">
+            管理员&nbsp;<code>admin</code> / <code>admin123</code>
+          </button>
+          <button type="button" class="demo-row" @click="fill('2022010101', '123456')">
+            学生&nbsp;&nbsp;<code>2022010101</code> / <code>123456</code>
+          </button>
+          <button type="button" class="demo-row" @click="fill('2023010202', '123456')">
+            学生（无记录）<code>2023010202</code> / <code>123456</code>
+          </button>
         </div>
       </div>
     </div>

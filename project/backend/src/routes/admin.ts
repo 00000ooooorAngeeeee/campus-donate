@@ -21,8 +21,6 @@ const router = Router()
 // 先解析 token 再校验角色：漏掉 requireAuth 时 req.user 恒为空，所有人都会被 1002 拦截
 router.use(requireAuth, requireRole('ADMIN'))
 
-const DAY = 24 * 60 * 60 * 1000
-
 /** MM-DD HH:mm，用于错误文案里的时间（如重复核销提示） */
 function fmtShort(d: Date | null | undefined): string {
   if (!d) return '-'
@@ -320,122 +318,119 @@ router.post('/items/:id/offline', async (req, res, next) => {
 // ------------------------------------------------------------ S3-10 核销台
 
 // 凭码核销：先惰性扫描再校验，杜绝"先核销成功、事后发现过期"的错乱（原型 07 红字提示）
-router.post(
-  '/reservations/redeem',
-  validate({ body: redeemSchema }),
-  async (req, res, next) => {
-    try {
-      const { code } = req.body
-      const adminId = req.user!.id
+router.post('/reservations/redeem', validate({ body: redeemSchema }), async (req, res, next) => {
+  try {
+    const { code } = req.body
+    const adminId = req.user!.id
 
-      const r0 = await prisma.reservation.findUnique({
-        where: { code },
-        include: { collector: { select: { studentNo: true } } },
+    const r0 = await prisma.reservation.findUnique({
+      where: { code },
+      include: { collector: { select: { studentNo: true } } },
+    })
+    if (!r0) throw new BizError(ERR.NOT_FOUND, '领取码不存在，请核对后重试')
+
+    // 核销前的超时扫描（架构文档 §4.3 三个入口之一）
+    await sweepExpired('item', r0.itemId)
+    const r = await prisma.reservation.findUnique({
+      where: { code },
+      include: {
+        item: true,
+        user: { select: { name: true, studentNo: true } },
+        collector: { select: { studentNo: true } },
+      },
+    })
+    if (!r) throw new BizError(ERR.NOT_FOUND, '领取码不存在，请核对后重试')
+
+    // 四类失败的判定顺序见 S3-10：已核销 → 已超时 → 已取消 → 批次状态
+    if (r.status === 'COLLECTED') {
+      throw new BizError(
+        ERR.DUPLICATE_REDEEM,
+        `该单已于 ${fmtShort(r.collectedAt)} 由 ${r.collector?.studentNo ?? '管理员'} 核销，请勿重复操作`,
+      )
+    }
+    if (r.status === 'EXPIRED') {
+      const ttlDays = await getConfigInt(CONFIG_KEYS.ttlDays, 3)
+      throw new BizError(
+        ERR.RESERVATION_EXPIRED,
+        `该预约已超过 ${ttlDays} 天有效期，${r.qty} 件数量已自动释放`,
+      )
+    }
+    if (r.status === 'CANCELLED') {
+      throw new BizError(ERR.BAD_STATE, `该预约由领取人于 ${fmtShort(r.cancelledAt)} 主动取消`)
+    }
+    if (r.item.status !== 'ON_SHELF') {
+      throw new BizError(ERR.BAD_STATE, '物品当前不在架（已下架或已完结），无法核销')
+    }
+
+    const collectedAt = new Date()
+    const itemClosed = r.item.collectedQty + r.qty >= r.item.totalQty
+
+    await prisma.$transaction(async (tx) => {
+      // 事务内条件更新：两名管理员同时核销同一单时，只有一次能成功扣减账目
+      const moved = await tx.reservation.updateMany({
+        where: { id: r.id, status: 'PENDING' },
+        data: { status: 'COLLECTED', collectedAt, collectedBy: adminId },
       })
-      if (!r0) throw new BizError(ERR.NOT_FOUND, '领取码不存在，请核对后重试')
-
-      // 核销前的超时扫描（架构文档 §4.3 三个入口之一）
-      await sweepExpired('item', r0.itemId)
-      const r = await prisma.reservation.findUnique({
-        where: { code },
-        include: { item: true, user: { select: { name: true, studentNo: true } }, collector: { select: { studentNo: true } } },
+      if (moved.count === 0) {
+        throw new BizError(ERR.DUPLICATE_REDEEM, '该预约刚刚已被处理，请勿重复操作')
+      }
+      await tx.item.update({
+        where: { id: r.itemId },
+        data: {
+          reservedQty: { decrement: r.qty },
+          collectedQty: { increment: r.qty },
+        },
       })
-      if (!r) throw new BizError(ERR.NOT_FOUND, '领取码不存在，请核对后重试')
-
-      // 四类失败的判定顺序见 S3-10：已核销 → 已超时 → 已取消 → 批次状态
-      if (r.status === 'COLLECTED') {
-        throw new BizError(
-          ERR.DUPLICATE_REDEEM,
-          `该单已于 ${fmtShort(r.collectedAt)} 由 ${r.collector?.studentNo ?? '管理员'} 核销，请勿重复操作`,
-        )
-      }
-      if (r.status === 'EXPIRED') {
-        const ttlDays = await getConfigInt(CONFIG_KEYS.ttlDays, 3)
-        throw new BizError(
-          ERR.RESERVATION_EXPIRED,
-          `该预约已超过 ${ttlDays} 天有效期，${r.qty} 件数量已自动释放`,
-        )
-      }
-      if (r.status === 'CANCELLED') {
-        throw new BizError(
-          ERR.BAD_STATE,
-          `该预约由领取人于 ${fmtShort(r.cancelledAt)} 主动取消`,
-        )
-      }
-      if (r.item.status !== 'ON_SHELF') {
-        throw new BizError(ERR.BAD_STATE, '物品当前不在架（已下架或已完结），无法核销')
-      }
-
-      const collectedAt = new Date()
-      const itemClosed = r.item.collectedQty + r.qty >= r.item.totalQty
-
-      await prisma.$transaction(async (tx) => {
-        // 事务内条件更新：两名管理员同时核销同一单时，只有一次能成功扣减账目
-        const moved = await tx.reservation.updateMany({
-          where: { id: r.id, status: 'PENDING' },
-          data: { status: 'COLLECTED', collectedAt, collectedBy: adminId },
-        })
-        if (moved.count === 0) {
-          throw new BizError(ERR.DUPLICATE_REDEEM, '该预约刚刚已被处理，请勿重复操作')
-        }
+      // 最后一件核销完 → 批次完结（R3），发现页不再展示
+      if (itemClosed) {
         await tx.item.update({
           where: { id: r.itemId },
-          data: {
-            reservedQty: { decrement: r.qty },
-            collectedQty: { increment: r.qty },
-          },
+          data: { status: 'CLOSED', closedAt: collectedAt },
         })
-        // 最后一件核销完 → 批次完结（R3），发现页不再展示
-        if (itemClosed) {
-          await tx.item.update({
-            where: { id: r.itemId },
-            data: { status: 'CLOSED', closedAt: collectedAt },
-          })
-          await tx.itemLog.create({
-            data: {
-              itemId: r.itemId,
-              scope: 'BATCH',
-              action: 'CLOSE',
-              qty: r.item.totalQty,
-              fromStatus: 'ON_SHELF',
-              toStatus: 'CLOSED',
-              operatorId: adminId,
-              createdAt: collectedAt,
-            },
-          })
-        }
         await tx.itemLog.create({
           data: {
             itemId: r.itemId,
-            reservationId: r.id,
-            scope: 'RESERVATION',
-            action: 'COLLECT',
-            qty: r.qty,
-            fromStatus: 'PENDING',
-            toStatus: 'COLLECTED',
+            scope: 'BATCH',
+            action: 'CLOSE',
+            qty: r.item.totalQty,
+            fromStatus: 'ON_SHELF',
+            toStatus: 'CLOSED',
             operatorId: adminId,
             createdAt: collectedAt,
           },
         })
-      })
-
-      const remaining = r.item.totalQty - (r.item.reservedQty - r.qty) - (r.item.collectedQty + r.qty)
-      res.json(
-        ok({
-          itemTitle: r.item.title,
+      }
+      await tx.itemLog.create({
+        data: {
+          itemId: r.itemId,
+          reservationId: r.id,
+          scope: 'RESERVATION',
+          action: 'COLLECT',
           qty: r.qty,
-          collectedAt: collectedAt.toISOString(),
-          itemClosed,
-          remaining,
-          receiverName: r.user.name,
-          receiverStudentNo: r.user.studentNo,
-        }),
-      )
-    } catch (e) {
-      next(e)
-    }
-  },
-)
+          fromStatus: 'PENDING',
+          toStatus: 'COLLECTED',
+          operatorId: adminId,
+          createdAt: collectedAt,
+        },
+      })
+    })
+
+    const remaining = r.item.totalQty - (r.item.reservedQty - r.qty) - (r.item.collectedQty + r.qty)
+    res.json(
+      ok({
+        itemTitle: r.item.title,
+        qty: r.qty,
+        collectedAt: collectedAt.toISOString(),
+        itemClosed,
+        remaining,
+        receiverName: r.user.name,
+        receiverStudentNo: r.user.studentNo,
+      }),
+    )
+  } catch (e) {
+    next(e)
+  }
+})
 
 // 今日待领取 + 当日核销记录：聚合策略，一次返回核销台右侧全部数据
 router.get('/reservations/today', async (_req, res, next) => {

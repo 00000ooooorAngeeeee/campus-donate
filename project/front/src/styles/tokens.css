@@ -3,48 +3,48 @@
    前缀即检索入口：--c- 颜色 / --fs- 字阶 / --sp- 间距 / --r- 圆角 / --sh- 阴影 / --dur- 动效 */
 :root {
   /* ---------- 颜色 · 品牌 ---------- */
-  --c-primary: #2F7D4F;
-  --c-primary-d: #26663F;
-  --c-primary-s: #EDF5EF;
+  --c-primary: #2f7d4f;
+  --c-primary-d: #26663f;
+  --c-primary-s: #edf5ef;
   /* 主色混白阶：Element Plus 的 light-3/5/7/8/9 槽位需要具体色值，
      集中在这里，后台主题映射只做变量转接 */
-  --c-primary-500: #5E9B7A;
-  --c-primary-400: #8AB9A0;
-  --c-primary-300: #BCD8CA;
-  --c-primary-200: #D6E8DE;
-  --c-primary-100: #EDF5EF;
+  --c-primary-500: #5e9b7a;
+  --c-primary-400: #8ab9a0;
+  --c-primary-300: #bcd8ca;
+  --c-primary-200: #d6e8de;
+  --c-primary-100: #edf5ef;
 
-  --c-accent: #E8833A;
-  --c-accent-s: #FBEEE4;
+  --c-accent: #e8833a;
+  --c-accent-s: #fbeee4;
   /* 暖橙作正文色时不够暗，单独给文字用的深色，保证白底 ≥4.5:1 */
-  --c-accent-d: #A85417;
+  --c-accent-d: #a85417;
 
   /* ---------- 颜色 · 语义 ---------- */
-  --c-success: #2F7D4F;
-  --c-warning: #C98A1B;
-  --c-warning-d: #8A5E12;
-  --c-warning-s: #FDF4E4;
-  --c-danger: #C0392B;
-  --c-danger-s: #FBEDEB;
-  --c-info: #2A6EA8;
+  --c-success: #2f7d4f;
+  --c-warning: #c98a1b;
+  --c-warning-d: #8a5e12;
+  --c-warning-s: #fdf4e4;
+  --c-danger: #c0392b;
+  --c-danger-s: #fbedeb;
+  --c-info: #2a6ea8;
 
   /* ---------- 颜色 · 中性色阶（900 最深 → 100 最浅） ---------- */
-  --c-ink-900: #1A1A1A;
-  --c-ink-800: #2E2E2C;
-  --c-ink-700: #3C3C38;
-  --c-ink-600: #4A4A46;
-  --c-ink-500: #5E5E59;
-  --c-ink-400: #6B6B66;
-  --c-ink-300: #6B6B66;
-  --c-ink-200: #D6D6CE;
-  --c-ink-100: #F5F5F3;
+  --c-ink-900: #1a1a1a;
+  --c-ink-800: #2e2e2c;
+  --c-ink-700: #3c3c38;
+  --c-ink-600: #4a4a46;
+  --c-ink-500: #5e5e59;
+  --c-ink-400: #6b6b66;
+  --c-ink-300: #6b6b66;
+  --c-ink-200: #d6d6ce;
+  --c-ink-100: #f5f5f3;
 
   /* ---------- 颜色 · 表面与描边 ---------- */
-  --c-white: #FFFFFF;
-  --c-bg: #F1F1EC;
-  --c-bg-soft: #FAFAF6;
-  --c-line: #DBDBD4;
-  --c-line-soft: #EDEDE8;
+  --c-white: #ffffff;
+  --c-bg: #f1f1ec;
+  --c-bg-soft: #fafaf6;
+  --c-line: #dbdbd4;
+  --c-line-soft: #edede8;
   /* 浮层遮罩：弹窗背后压暗页面，避免与卡片阴影抢层次 */
   --c-mask: rgba(26, 26, 26, 0.45);
 

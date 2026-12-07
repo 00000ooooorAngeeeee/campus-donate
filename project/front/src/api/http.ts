@@ -34,14 +34,20 @@ http.interceptors.response.use(
         const redirect = encodeURIComponent(window.location.pathname + window.location.search)
         window.location.assign(`/login?redirect=${redirect}`)
       }
-      return Promise.reject(new BizError(1002, err.response.data?.message || '登录已失效，请重新登录'))
+      return Promise.reject(
+        new BizError(1002, err.response.data?.message || '登录已失效，请重新登录'),
+      )
     }
     if (err.response) {
       // 4xx/5xx：后端 envelope 仍在 err.response.data 里，透传其 code、文案与字段名
       const d = err.response.data
       const field = d?.data && typeof d.data.field === 'string' ? d.data.field : undefined
       return Promise.reject(
-        new BizError(d?.code ?? 5000, d?.message || `请求失败（HTTP ${err.response.status}）`, field),
+        new BizError(
+          d?.code ?? 5000,
+          d?.message || `请求失败（HTTP ${err.response.status}）`,
+          field,
+        ),
       )
     }
     // 网络层失败（断网/超时）：给可理解的中文文案

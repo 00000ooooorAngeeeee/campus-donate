@@ -23,10 +23,13 @@ export function rejectItem(id: number, reason: string) {
 }
 
 export function receiveItem(id: number, actualQty: number) {
-  return api.post<{ id: number; status: string; totalQty: number; code: string; adjusted: boolean }>(
-    `/admin/items/${id}/receive`,
-    { actualQty },
-  )
+  return api.post<{
+    id: number
+    status: string
+    totalQty: number
+    code: string
+    adjusted: boolean
+  }>(`/admin/items/${id}/receive`, { actualQty })
 }
 
 export function offlineItem(id: number) {

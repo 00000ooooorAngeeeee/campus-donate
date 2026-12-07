@@ -32,12 +32,54 @@ const makeCode = () =>
   Array.from({ length: 8 }, () => CODE_CHARS[Math.floor(rnd() * CODE_CHARS.length)]).join('')
 
 const categories = [
-  { slug: 'books', name: '教材书籍', icon: 'book', weightPerUnitKg: 1.5, co2FactorPerKg: 1.2, sortOrder: 1 },
-  { slug: 'clothes', name: '衣物鞋帽', icon: 'shirt', weightPerUnitKg: 0.5, co2FactorPerKg: 10, sortOrder: 2 },
-  { slug: 'daily', name: '生活用品', icon: 'cup', weightPerUnitKg: 0.8, co2FactorPerKg: 3, sortOrder: 3 },
-  { slug: 'appliance', name: '小家电与数码', icon: 'plug', weightPerUnitKg: 1.2, co2FactorPerKg: 25, sortOrder: 4 },
-  { slug: 'stationery', name: '文具杂物', icon: 'pen', weightPerUnitKg: 0.2, co2FactorPerKg: 4, sortOrder: 5 },
-  { slug: 'sports', name: '体育器材', icon: 'ball', weightPerUnitKg: 1.0, co2FactorPerKg: 6, sortOrder: 6 },
+  {
+    slug: 'books',
+    name: '教材书籍',
+    icon: 'book',
+    weightPerUnitKg: 1.5,
+    co2FactorPerKg: 1.2,
+    sortOrder: 1,
+  },
+  {
+    slug: 'clothes',
+    name: '衣物鞋帽',
+    icon: 'shirt',
+    weightPerUnitKg: 0.5,
+    co2FactorPerKg: 10,
+    sortOrder: 2,
+  },
+  {
+    slug: 'daily',
+    name: '生活用品',
+    icon: 'cup',
+    weightPerUnitKg: 0.8,
+    co2FactorPerKg: 3,
+    sortOrder: 3,
+  },
+  {
+    slug: 'appliance',
+    name: '小家电与数码',
+    icon: 'plug',
+    weightPerUnitKg: 1.2,
+    co2FactorPerKg: 25,
+    sortOrder: 4,
+  },
+  {
+    slug: 'stationery',
+    name: '文具杂物',
+    icon: 'pen',
+    weightPerUnitKg: 0.2,
+    co2FactorPerKg: 4,
+    sortOrder: 5,
+  },
+  {
+    slug: 'sports',
+    name: '体育器材',
+    icon: 'ball',
+    weightPerUnitKg: 1.0,
+    co2FactorPerKg: 6,
+    sortOrder: 6,
+  },
 ]
 
 const stations = [
@@ -193,7 +235,13 @@ async function main() {
   for (const c of categories) {
     const row = await prisma.category.upsert({
       where: { slug: c.slug },
-      update: { name: c.name, icon: c.icon, weightPerUnitKg: c.weightPerUnitKg, co2FactorPerKg: c.co2FactorPerKg, sortOrder: c.sortOrder },
+      update: {
+        name: c.name,
+        icon: c.icon,
+        weightPerUnitKg: c.weightPerUnitKg,
+        co2FactorPerKg: c.co2FactorPerKg,
+        sortOrder: c.sortOrder,
+      },
       create: c,
     })
     categoryIdBySlug.set(c.slug, row.id)
@@ -224,7 +272,13 @@ async function main() {
     const row = await prisma.user.upsert({
       where: { studentNo },
       update: { name, role: 'STUDENT', passwordHash: studentHash },
-      create: { studentNo, name, role: 'STUDENT', passwordHash: studentHash, building: `${(i % 6) + 1} 号楼` },
+      create: {
+        studentNo,
+        name,
+        role: 'STUDENT',
+        passwordHash: studentHash,
+        building: `${(i % 6) + 1} 号楼`,
+      },
     })
     studentIds.push(row.id)
   }
@@ -240,7 +294,11 @@ async function main() {
     { key: 'reservation.maxPending', value: '2', description: '单个学生同时未领取上限' },
   ]
   for (const c of configs) {
-    await prisma.systemConfig.upsert({ where: { key: c.key }, update: { value: c.value, description: c.description }, create: c })
+    await prisma.systemConfig.upsert({
+      where: { key: c.key },
+      update: { value: c.value, description: c.description },
+      create: c,
+    })
   }
 
   // 物品与流水已存在则跳过，保证幂等
@@ -290,20 +348,56 @@ async function main() {
 
     // 每条批次至少一条日志；通过审核的补齐链路
     // 显式标注可空字段，避免数组字面量把 fromStatus/note 推断成 null 只读类型
-    const logs: { action: string; fromStatus: string | null; toStatus: string; createdAt: Date; note: string | null }[] = [
-      { action: 'SUBMIT', fromStatus: null, toStatus: 'PENDING', createdAt: submittedAt, note: null },
+    const logs: {
+      action: string
+      fromStatus: string | null
+      toStatus: string
+      createdAt: Date
+      note: string | null
+    }[] = [
+      {
+        action: 'SUBMIT',
+        fromStatus: null,
+        toStatus: 'PENDING',
+        createdAt: submittedAt,
+        note: null,
+      },
     ]
     if (status === 'REJECTED') {
-      logs.push({ action: 'REJECT', fromStatus: 'PENDING', toStatus: 'REJECTED', createdAt: new Date(submittedAt.getTime() + DAY), note: item.rejectReason })
+      logs.push({
+        action: 'REJECT',
+        fromStatus: 'PENDING',
+        toStatus: 'REJECTED',
+        createdAt: new Date(submittedAt.getTime() + DAY),
+        note: item.rejectReason,
+      })
     }
     if (['RECEIVING', 'ON_SHELF', 'OFFLINE', 'CLOSED'].includes(status)) {
-      logs.push({ action: 'APPROVE', fromStatus: 'PENDING', toStatus: 'RECEIVING', createdAt: new Date(submittedAt.getTime() + DAY), note: null })
+      logs.push({
+        action: 'APPROVE',
+        fromStatus: 'PENDING',
+        toStatus: 'RECEIVING',
+        createdAt: new Date(submittedAt.getTime() + DAY),
+        note: null,
+      })
     }
     if (received) {
-      logs.push({ action: 'RECEIVE', fromStatus: 'RECEIVING', toStatus: 'ON_SHELF', createdAt: receivedAt, note: null })
+      logs.push({
+        action: 'RECEIVE',
+        fromStatus: 'RECEIVING',
+        toStatus: 'ON_SHELF',
+        createdAt: receivedAt,
+        note: null,
+      })
     }
     if (status === 'OFFLINE') {
-      logs.push({ action: 'OFFLINE', fromStatus: 'ON_SHELF', toStatus: 'OFFLINE', createdAt: new Date(shelfAt.getTime() + 5 * DAY), note: '超过 30 天未领取，统一下架' })
+      logs.push({
+        action: 'OFFLINE',
+        fromStatus: 'ON_SHELF',
+        toStatus: 'OFFLINE',
+        createdAt: new Date(shelfAt.getTime() + 5 * DAY),
+        note: '超过 30 天未领取，统一下架',
+      })
     }
 
     for (const l of logs) {

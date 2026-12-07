@@ -63,12 +63,15 @@ const optionalIdSchema = z.preprocess(
 )
 
 // 布尔查询参数只认 1/0/true/false，避免 z.coerce.boolean() 把 'false' 当 true
-const boolFlagSchema = z.preprocess((v) => {
-  if (v === undefined || v === '') return undefined
-  if (v === '1' || v === 'true' || v === true) return true
-  if (v === '0' || v === 'false' || v === false) return false
-  return v
-}, z.boolean({ invalid_type_error: '筛选参数不合法' }).optional())
+const boolFlagSchema = z.preprocess(
+  (v) => {
+    if (v === undefined || v === '') return undefined
+    if (v === '1' || v === 'true' || v === true) return true
+    if (v === '0' || v === 'false' || v === false) return false
+    return v
+  },
+  z.boolean({ invalid_type_error: '筛选参数不合法' }).optional(),
+)
 
 export const discoverItemsQuerySchema = z.object({
   categoryId: optionalIdSchema,
@@ -79,11 +82,7 @@ export const discoverItemsQuerySchema = z.object({
   sort: z
     .enum(['latest', 'available', 'co2'], { errorMap: () => ({ message: '排序参数不合法' }) })
     .default('latest'),
-  page: z.coerce
-    .number()
-    .int('分页参数不合法')
-    .min(1, '分页参数不合法')
-    .default(1),
+  page: z.coerce.number().int('分页参数不合法').min(1, '分页参数不合法').default(1),
   size: z.coerce
     .number()
     .int('分页参数不合法')

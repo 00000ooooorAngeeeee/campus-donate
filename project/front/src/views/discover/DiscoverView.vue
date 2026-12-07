@@ -16,112 +16,128 @@
         </div>
       </template>
 
-    <!-- 运营位：数据取自列表接口的聚合字段，不是写死文案（倒计时除外） -->
-    <section class="banner">
-      <div>
-        <h2>毕业季 · 让闲置继续发光</h2>
-        <p>
-          本学期已流转 <b>{{ summary ? summary.circulatedPieces : '—' }}</b> 件物品，累计减少
-          <b>{{ summary ? summary.co2SavedKg : '—' }}</b> kg 碳排放
-          <span class="cd">距离毕业还有 <b>{{ DAYS_TO_GRADUATION }}</b> 天</span>
-        </p>
+      <!-- 运营位：数据取自列表接口的聚合字段，不是写死文案（倒计时除外） -->
+      <section class="banner">
+        <div>
+          <h2>毕业季 · 让闲置继续发光</h2>
+          <p>
+            本学期已流转 <b>{{ summary ? summary.circulatedPieces : '—' }}</b> 件物品，累计减少
+            <b>{{ summary ? summary.co2SavedKg : '—' }}</b> kg 碳排放
+            <span class="cd"
+              >距离毕业还有 <b>{{ DAYS_TO_GRADUATION }}</b> 天</span
+            >
+          </p>
+        </div>
+        <!-- 运营位插画用内联 SVG：矢量不糊、体积远小于位图，也不需要额外的图片请求 -->
+        <svg class="banner-art" viewBox="0 0 180 120" aria-hidden="true">
+          <circle class="art-sun" cx="142" cy="28" r="16" />
+          <rect class="art-book b1" x="18" y="82" width="124" height="14" rx="5" />
+          <rect class="art-book b2" x="30" y="64" width="100" height="14" rx="5" />
+          <rect class="art-book b3" x="44" y="46" width="72" height="14" rx="5" />
+          <path class="art-leaf" d="M116 92c18-6 32-18 40-36-18 2-34 14-40 36z" />
+        </svg>
+      </section>
+
+      <section class="filters" aria-label="筛选条件">
+        <div class="frow">
+          <span class="k">品类</span>
+          <button
+            type="button"
+            class="chip"
+            :class="{ on: !currentCategoryId }"
+            :aria-pressed="!currentCategoryId"
+            @click="selectCategory(undefined)"
+          >
+            全部
+          </button>
+          <button
+            v-for="c in categories"
+            :key="c.id"
+            type="button"
+            class="chip"
+            :class="{ on: currentCategoryId === c.id }"
+            :aria-pressed="currentCategoryId === c.id"
+            @click="selectCategory(c.id)"
+          >
+            {{ c.name }}
+          </button>
+        </div>
+
+        <div class="frow">
+          <span class="k">驿站</span>
+          <select
+            class="select"
+            :value="currentStationId ?? 0"
+            aria-label="驿站"
+            @change="onStationChange"
+          >
+            <option :value="0">全部驿站</option>
+            <option v-for="s in stations" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+
+          <span class="k k-inline">成色</span>
+          <button
+            v-for="c in CONDITION_OPTIONS"
+            :key="c.value"
+            type="button"
+            class="chip multi"
+            :class="{ on: currentConditions.includes(c.value) }"
+            :aria-pressed="currentConditions.includes(c.value)"
+            @click="toggleCondition(c.value)"
+          >
+            {{ c.label }}
+          </button>
+
+          <label class="switch">
+            <input type="checkbox" :checked="onlyAvailable" @change="onOnlyAvailableChange" />
+            <span class="track" aria-hidden="true"><span class="thumb" /></span>
+            <span>仅看有货</span>
+          </label>
+
+          <form class="search" role="search" @submit.prevent="submitSearch">
+            <input
+              v-model="searchText"
+              type="search"
+              placeholder="搜索物品名称或描述"
+              aria-label="搜索物品名称或描述"
+              maxlength="40"
+            />
+            <button type="submit" aria-label="搜索">→</button>
+          </form>
+        </div>
+      </section>
+
+      <div class="rhead">
+        <div class="cnt">
+          共 <b>{{ data ? total : '—' }}</b> 件在架物品
+        </div>
+        <div class="sorts" role="group" aria-label="排序方式">
+          <button
+            v-for="s in SORT_OPTIONS"
+            :key="s.value"
+            type="button"
+            class="sort"
+            :class="{ on: currentSort === s.value }"
+            :aria-pressed="currentSort === s.value"
+            @click="selectSort(s.value)"
+          >
+            {{ s.label }}
+          </button>
+        </div>
       </div>
-      <!-- 运营位插画用内联 SVG：矢量不糊、体积远小于位图，也不需要额外的图片请求 -->
-      <svg class="banner-art" viewBox="0 0 180 120" aria-hidden="true">
-        <circle class="art-sun" cx="142" cy="28" r="16" />
-        <rect class="art-book b1" x="18" y="82" width="124" height="14" rx="5" />
-        <rect class="art-book b2" x="30" y="64" width="100" height="14" rx="5" />
-        <rect class="art-book b3" x="44" y="46" width="72" height="14" rx="5" />
-        <path class="art-leaf" d="M116 92c18-6 32-18 40-36-18 2-34 14-40 36z" />
-      </svg>
-    </section>
 
-    <section class="filters" aria-label="筛选条件">
-      <div class="frow">
-        <span class="k">品类</span>
-        <button type="button" class="chip" :class="{ on: !currentCategoryId }" :aria-pressed="!currentCategoryId" @click="selectCategory(undefined)">
-          全部
-        </button>
-        <button
-          v-for="c in categories"
-          :key="c.id"
-          type="button"
-          class="chip"
-          :class="{ on: currentCategoryId === c.id }"
-          :aria-pressed="currentCategoryId === c.id"
-          @click="selectCategory(c.id)"
-        >
-          {{ c.name }}
-        </button>
-      </div>
-
-      <div class="frow">
-        <span class="k">驿站</span>
-        <select class="select" :value="currentStationId ?? 0" aria-label="驿站" @change="onStationChange">
-          <option :value="0">全部驿站</option>
-          <option v-for="s in stations" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-
-        <span class="k k-inline">成色</span>
-        <button
-          v-for="c in CONDITION_OPTIONS"
-          :key="c.value"
-          type="button"
-          class="chip multi"
-          :class="{ on: currentConditions.includes(c.value) }"
-          :aria-pressed="currentConditions.includes(c.value)"
-          @click="toggleCondition(c.value)"
-        >
-          {{ c.label }}
-        </button>
-
-        <label class="switch">
-          <input type="checkbox" :checked="onlyAvailable" @change="onOnlyAvailableChange" />
-          <span class="track" aria-hidden="true"><span class="thumb" /></span>
-          <span>仅看有货</span>
-        </label>
-
-        <form class="search" role="search" @submit.prevent="submitSearch">
-          <input
-            v-model="searchText"
-            type="search"
-            placeholder="搜索物品名称或描述"
-            aria-label="搜索物品名称或描述"
-            maxlength="40"
-          />
-          <button type="submit" aria-label="搜索">→</button>
-        </form>
-      </div>
-    </section>
-
-    <div class="rhead">
-      <div class="cnt">共 <b>{{ data ? total : '—' }}</b> 件在架物品</div>
-      <div class="sorts" role="group" aria-label="排序方式">
-        <button
-          v-for="s in SORT_OPTIONS"
-          :key="s.value"
-          type="button"
-          class="sort"
-          :class="{ on: currentSort === s.value }"
-          :aria-pressed="currentSort === s.value"
-          @click="selectSort(s.value)"
-        >
-          {{ s.label }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 四态收口：切换筛选时只有骨架屏，不出现空白闪烁 -->
-    <AsyncState
-      :loading="loading"
-      :error="error"
-      :empty="list.length === 0"
-      :skeleton-count="PAGE_SIZE"
-      @retry="refresh"
-    >
-      <ul class="grid" aria-label="在架物品列表">
-        <li v-for="item in list" :key="item.id" class="grid-item">
-          <ItemCard
+      <!-- 四态收口：切换筛选时只有骨架屏，不出现空白闪烁 -->
+      <AsyncState
+        :loading="loading"
+        :error="error"
+        :empty="list.length === 0"
+        :skeleton-count="PAGE_SIZE"
+        @retry="refresh"
+      >
+        <ul class="grid" aria-label="在架物品列表">
+          <li
+            v-for="item in list"
+            :key="item.id"
             v-memo="[
               item.id,
               item.title,
@@ -132,34 +148,35 @@
               item.stationName,
               item.images[0],
             ]"
-            :item="item"
+            class="grid-item"
+          >
+            <ItemCard :item="item" />
+          </li>
+        </ul>
+
+        <div class="more">
+          <p v-if="loadMoreError" class="more-error" role="alert">{{ loadMoreError }}</p>
+          <AppButton
+            variant="ghost"
+            :disabled="!hasMore || loadingMore"
+            :loading="loadingMore"
+            @click="loadMore"
+          >
+            {{ hasMore ? '加载更多' : '已经到底了' }}
+          </AppButton>
+        </div>
+
+        <template #empty>
+          <EmptyState
+            title="还没有符合条件的物品"
+            description="当前筛选下没有在架物品。可以试着放宽成色条件，或者换个品类看看。"
+            action-text="看看全部"
+            secondary-text="清除筛选"
+            @action="viewAll"
+            @secondary="clearFilters"
           />
-        </li>
-      </ul>
-
-      <div class="more">
-        <p v-if="loadMoreError" class="more-error" role="alert">{{ loadMoreError }}</p>
-        <AppButton
-          variant="ghost"
-          :disabled="!hasMore || loadingMore"
-          :loading="loadingMore"
-          @click="loadMore"
-        >
-          {{ hasMore ? '加载更多' : '已经到底了' }}
-        </AppButton>
-      </div>
-
-      <template #empty>
-        <EmptyState
-          title="还没有符合条件的物品"
-          description="当前筛选下没有在架物品。可以试着放宽成色条件，或者换个品类看看。"
-          action-text="看看全部"
-          secondary-text="清除筛选"
-          @action="viewAll"
-          @secondary="clearFilters"
-        />
-      </template>
-    </AsyncState>
+        </template>
+      </AsyncState>
     </AsyncState>
   </PageContainer>
 </template>
@@ -682,7 +699,12 @@ async function loadMore(): Promise<void> {
 .sk-banner,
 .sk-filters,
 .sk-rhead {
-  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background: linear-gradient(
+    90deg,
+    var(--c-ink-100) 25%,
+    var(--c-bg-soft) 37%,
+    var(--c-ink-100) 63%
+  );
   background-size: 400% 100%;
   animation: sk-shimmer calc(var(--dur-slow) * 3.5) ease-in-out infinite;
 }

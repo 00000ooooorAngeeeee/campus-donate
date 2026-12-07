@@ -46,11 +46,7 @@
 
           <div class="res-bd">
             <!-- 整块可点：工作人员隔着屏幕听不清时，复制比念更可靠 -->
-            <button
-              type="button"
-              class="codebox"
-              @click="copyCode(res.code)"
-            >
+            <button type="button" class="codebox" @click="copyCode(res.code)">
               <span class="code-info">
                 <span class="lb">领取码</span>
                 <span class="cd">{{ res.code }}</span>
@@ -58,13 +54,21 @@
               <span class="cp">复制</span>
             </button>
 
-            <div class="kv"><span>驿站</span><b>{{ res.stationName }}</b></div>
-            <div class="kv"><span>数量</span><b>{{ res.qty }} 件</b></div>
-            <div class="kv"><span>到期时间</span><b>{{ formatDateTime(res.expireAt) }}</b></div>
+            <div class="kv">
+              <span>驿站</span><b>{{ res.stationName }}</b>
+            </div>
+            <div class="kv">
+              <span>数量</span><b>{{ res.qty }} 件</b>
+            </div>
+            <div class="kv">
+              <span>到期时间</span><b>{{ formatDateTime(res.expireAt) }}</b>
+            </div>
 
             <div class="cdown">
               <span v-if="res.status === 'PENDING'" class="tm" :class="{ urgent: isUrgent(res) }">
-                剩余 <b>{{ remainingText(res) }}</b>，{{ isUrgent(res) ? '请尽快到店领取' : '逾期将自动释放' }}
+                剩余 <b>{{ remainingText(res) }}</b>，{{
+                  isUrgent(res) ? '请尽快到店领取' : '逾期将自动释放'
+                }}
               </span>
               <span v-else-if="res.status === 'EXPIRED'" class="tm done">已超时，数量已释放</span>
               <span v-else-if="res.status === 'CANCELLED'" class="tm done">已取消，数量已归还</span>
@@ -72,7 +76,9 @@
             </div>
 
             <div class="res-acts">
-              <AppButton variant="ghost" size="sm" @click="goDetail(res.itemId)">查看物品</AppButton>
+              <AppButton variant="ghost" size="sm" @click="goDetail(res.itemId)"
+                >查看物品</AppButton
+              >
               <AppButton
                 v-if="res.status === 'PENDING'"
                 variant="ghost"
@@ -149,10 +155,14 @@
             <div class="info">
               <div class="tt">
                 {{ row.title }}
-                <AppTag :variant="itemStatusVariant(row.status)">{{ ITEM_STATUS_TEXT[row.status] }}</AppTag>
+                <AppTag :variant="itemStatusVariant(row.status)">{{
+                  ITEM_STATUS_TEXT[row.status]
+                }}</AppTag>
               </div>
               <div class="meta">
-                <span>提交 <b>{{ formatSubmitted(row.submittedAt) }}</b></span>
+                <span
+                  >提交 <b>{{ formatSubmitted(row.submittedAt) }}</b></span
+                >
                 <span>
                   共 <b>{{ row.totalQty }}</b> 件 · 已被领走 <b>{{ row.collectedQty }}</b> 件 · 剩余
                   <b>{{ row.available }}</b> 件
@@ -168,7 +178,9 @@
               <span class="hint-text">{{ itemHint(row) }}</span>
               <div class="row-acts">
                 <template v-if="row.status === 'REJECTED'">
-                  <AppButton variant="ghost" size="sm" @click.stop="askAbandon(row)">放弃</AppButton>
+                  <AppButton variant="ghost" size="sm" @click.stop="askAbandon(row)"
+                    >放弃</AppButton
+                  >
                   <AppButton size="sm" @click.stop="goResubmit(row.id)">修改重提</AppButton>
                 </template>
                 <AppButton v-else variant="ghost" size="sm" @click.stop="goDetail(row.id)">
@@ -241,7 +253,9 @@
           <h3 id="confirm-title">{{ confirmTitle }}</h3>
           <p>{{ confirmText }}</p>
           <div class="dialog-acts">
-            <AppButton variant="ghost" :disabled="confirming" @click="confirmState = null">再想想</AppButton>
+            <AppButton variant="ghost" :disabled="confirming" @click="confirmState = null"
+              >再想想</AppButton
+            >
             <AppButton :loading="confirming" @click="confirmAction">
               确认{{ confirmState.kind === 'cancel' ? '取消' : '放弃' }}
             </AppButton>
@@ -317,7 +331,9 @@ function loadDismissed(): Set<number> {
   }
 }
 const dismissedIds = ref<Set<number>>(loadDismissed())
-const visibleDonations = computed(() => donations.value.filter((row) => !dismissedIds.value.has(row.id)))
+const visibleDonations = computed(() =>
+  donations.value.filter((row) => !dismissedIds.value.has(row.id)),
+)
 const donationsFilteredEmpty = computed(
   () => donations.value.length > 0 && visibleDonations.value.length === 0,
 )
@@ -396,7 +412,9 @@ function timelineFor(row: MyDonation) {
   ]
 }
 
-function itemStatusVariant(status: ItemStatus): 'neutral' | 'primary' | 'success' | 'danger' | 'warning' {
+function itemStatusVariant(
+  status: ItemStatus,
+): 'neutral' | 'primary' | 'success' | 'danger' | 'warning' {
   if (status === 'ON_SHELF') return 'primary'
   if (status === 'CLOSED') return 'success'
   if (status === 'REJECTED') return 'danger'
@@ -511,8 +529,7 @@ async function copyCode(code: string): Promise<void> {
 // ---------------------------------------------------------------- 确认弹窗
 
 type ConfirmState =
-  | { kind: 'cancel'; reservation: MyReservation }
-  | { kind: 'abandon'; donation: MyDonation }
+  { kind: 'cancel'; reservation: MyReservation } | { kind: 'abandon'; donation: MyDonation }
 
 const confirmState = ref<ConfirmState | null>(null)
 const confirming = ref(false)
@@ -562,7 +579,11 @@ async function confirmAction(): Promise<void> {
       // 状态以服务端返回为准；卡片保留并转为"已取消"
       await cancelReservation(state.reservation.id)
       updateReservationStatus(state.reservation.id, 'CANCELLED')
-      showToast('已取消预约', 'success', `${state.reservation.qty} 件数量已归还，需要重新预约才能领取。`)
+      showToast(
+        '已取消预约',
+        'success',
+        `${state.reservation.qty} 件数量已归还，需要重新预约才能领取。`,
+      )
       void syncReservations()
     } else {
       dismissedIds.value = new Set([...dismissedIds.value, state.donation.id])

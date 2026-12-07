@@ -1,5 +1,9 @@
 <template>
-  <RouterLink class="item-card" :class="{ 'is-sold': item.available === 0 }" :to="`/items/${item.id}`">
+  <RouterLink
+    class="item-card"
+    :class="{ 'is-sold': item.available === 0 }"
+    :to="`/items/${item.id}`"
+  >
     <!-- 有图走 blur-up；无图仍用统一占位块，且两种形态都固定 16:9 不抖动 -->
     <BlurUpImage
       v-if="item.images.length"
@@ -14,7 +18,9 @@
 
       <div class="tags">
         <AppTag>{{ item.categoryName }}</AppTag>
-        <AppTag :variant="CONDITION_VARIANT[item.condition]">{{ CONDITION_TEXT[item.condition] }}</AppTag>
+        <AppTag :variant="CONDITION_VARIANT[item.condition]">{{
+          CONDITION_TEXT[item.condition]
+        }}</AppTag>
       </div>
 
       <div class="foot">

@@ -74,9 +74,7 @@ function distributePercent(counts: number[]): number[] {
   const raw = counts.map((c) => (c / total) * 100)
   const percents = raw.map((v) => Math.floor(v))
   let rest = 100 - percents.reduce((sum, v) => sum + v, 0)
-  const order = raw
-    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
-    .sort((a, b) => b.frac - a.frac)
+  const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac)
   for (let k = 0; rest > 0; k += 1, rest -= 1) {
     percents[order[k % order.length].i] += 1
   }
@@ -139,7 +137,13 @@ router.get('/overview', async (req, res, next) => {
 
       // ③ 滞销：在架 >30 天且 collectedQty = 0，最久未动的排在前面
       prisma.$queryRaw<
-        { id: number; title: string; categoryName: string; available: number; days: number | bigint }[]
+        {
+          id: number
+          title: string
+          categoryName: string
+          available: number
+          days: number | bigint
+        }[]
       >`
         SELECT i.id AS id,
                i.title AS title,
@@ -207,7 +211,9 @@ router.get('/overview', async (req, res, next) => {
           )`,
 
       // ⑩ 在架批次环比：本季入库 - 本季离架（下架 + 完结）= 净增
-      prisma.$queryRaw<{ received: number | bigint; offline: number | bigint; closed: number | bigint }[]>`
+      prisma.$queryRaw<
+        { received: number | bigint; offline: number | bigint; closed: number | bigint }[]
+      >`
         SELECT
           (SELECT COUNT(*) FROM ItemLog WHERE action = 'RECEIVE' AND createdAt >= ${qStart.getTime()} AND createdAt < ${qEnd.getTime()}) AS received,
           (SELECT COUNT(*) FROM ItemLog WHERE action = 'OFFLINE' AND createdAt >= ${qStart.getTime()} AND createdAt < ${qEnd.getTime()}) AS offline,
@@ -276,8 +282,7 @@ router.get('/overview', async (req, res, next) => {
     const quarterCollected = toNum(quarterCollectedAgg._sum.qty)
     const prevQuarterCollected = toNum(prevCollectedAgg._sum.qty)
     const flowRow = flowRows[0]
-    const onShelfDelta =
-      toNum(flowRow?.received) - toNum(flowRow?.offline) - toNum(flowRow?.closed)
+    const onShelfDelta = toNum(flowRow?.received) - toNum(flowRow?.offline) - toNum(flowRow?.closed)
 
     const avgShelfDays = round1(toNum(avgRow[0]?.avgDays))
     const prevAvgShelfDays =

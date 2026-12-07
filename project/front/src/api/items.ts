@@ -25,7 +25,8 @@ export function fetchDiscoverItems(params: DiscoverItemsParams) {
       ...params,
       // 多值条件拼逗号串：避免 axios 默认的 condition[]= 形式与后端参数名对不上
       condition: params.condition?.length ? params.condition.join(',') : undefined,
-      onlyAvailable: params.onlyAvailable === undefined ? undefined : params.onlyAvailable ? '1' : '0',
+      onlyAvailable:
+        params.onlyAvailable === undefined ? undefined : params.onlyAvailable ? '1' : '0',
     },
   })
 }

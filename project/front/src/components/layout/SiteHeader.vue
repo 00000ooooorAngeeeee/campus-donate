@@ -23,8 +23,12 @@
       <div class="userbox">
         <template v-if="userStore.userInfo">
           <span class="avatar" aria-hidden="true">{{ initial }}</span>
-          <span class="who">{{ userStore.userInfo.name }} · {{ userStore.userInfo.studentNo }}</span>
-          <RouterLink v-if="userStore.isAdmin" to="/admin/items" class="action">管理后台</RouterLink>
+          <span class="who"
+            >{{ userStore.userInfo.name }} · {{ userStore.userInfo.studentNo }}</span
+          >
+          <RouterLink v-if="userStore.isAdmin" to="/admin/items" class="action"
+            >管理后台</RouterLink
+          >
           <button type="button" class="action" @click="onLogout">退出</button>
         </template>
         <RouterLink

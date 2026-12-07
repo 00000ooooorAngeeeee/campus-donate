@@ -61,7 +61,9 @@
               <p v-if="fieldErrors.title" id="donate-title-err" class="err" aria-live="polite">
                 {{ fieldErrors.title }}
               </p>
-              <p v-else id="donate-title-hint" class="hint">写清「是什么 + 规格 + 数量」，领取者才容易搜到</p>
+              <p v-else id="donate-title-hint" class="hint">
+                写清「是什么 + 规格 + 数量」，领取者才容易搜到
+              </p>
             </div>
 
             <div class="field" :class="{ 'has-err': fieldErrors.categoryId }">
@@ -85,14 +87,21 @@
                   {{ category.name }}
                 </button>
               </div>
-              <p v-if="fieldErrors.categoryId" id="donate-category-err" class="err" aria-live="polite">
+              <p
+                v-if="fieldErrors.categoryId"
+                id="donate-category-err"
+                class="err"
+                aria-live="polite"
+              >
                 {{ fieldErrors.categoryId }}
               </p>
             </div>
 
             <div class="two">
               <div class="field" :class="{ 'has-err': fieldErrors.condition }">
-                <span id="donate-condition-label" class="label">成色<span class="req">*</span></span>
+                <span id="donate-condition-label" class="label"
+                  >成色<span class="req">*</span></span
+                >
                 <div
                   id="donate-condition"
                   class="seg"
@@ -111,7 +120,12 @@
                     {{ option.label }}
                   </button>
                 </div>
-                <p v-if="fieldErrors.condition" id="donate-condition-err" class="err" aria-live="polite">
+                <p
+                  v-if="fieldErrors.condition"
+                  id="donate-condition-err"
+                  class="err"
+                  aria-live="polite"
+                >
                   {{ fieldErrors.condition }}
                 </p>
                 <p v-else class="hint">良好 = 有使用痕迹但功能完好</p>
@@ -127,11 +141,21 @@
                   :aria-describedby="fieldErrors.totalQty ? 'donate-qty-err' : undefined"
                   tabindex="-1"
                 >
-                  <button type="button" aria-label="减少数量" :disabled="form.totalQty <= 1" @click="decQty">
+                  <button
+                    type="button"
+                    aria-label="减少数量"
+                    :disabled="form.totalQty <= 1"
+                    @click="decQty"
+                  >
                     −
                   </button>
                   <span class="v">{{ form.totalQty }}</span>
-                  <button type="button" aria-label="增加数量" :disabled="form.totalQty >= 20" @click="incQty">
+                  <button
+                    type="button"
+                    aria-label="增加数量"
+                    :disabled="form.totalQty >= 20"
+                    @click="incQty"
+                  >
                     ＋
                   </button>
                 </div>
@@ -150,7 +174,9 @@
                 class="select"
                 :class="{ 'is-err': fieldErrors.stationId }"
                 :aria-invalid="!!fieldErrors.stationId"
-                :aria-describedby="fieldErrors.stationId ? 'donate-station-err' : 'donate-station-hint'"
+                :aria-describedby="
+                  fieldErrors.stationId ? 'donate-station-err' : 'donate-station-hint'
+                "
                 @change="clearError('stationId')"
               >
                 <option :value="0">请选择驿站</option>
@@ -158,7 +184,12 @@
                   {{ station.name }}
                 </option>
               </select>
-              <p v-if="fieldErrors.stationId" id="donate-station-err" class="err" aria-live="polite">
+              <p
+                v-if="fieldErrors.stationId"
+                id="donate-station-err"
+                class="err"
+                aria-live="polite"
+              >
                 {{ fieldErrors.stationId }}
               </p>
               <p v-else-if="selectedStation" id="donate-station-hint" class="hint">
@@ -180,13 +211,20 @@
                   maxlength="200"
                   placeholder="写清使用痕迹、缺失配件、是否可议..."
                   :aria-invalid="!!fieldErrors.description"
-                  :aria-describedby="fieldErrors.description ? 'donate-desc-err' : 'donate-desc-hint'"
+                  :aria-describedby="
+                    fieldErrors.description ? 'donate-desc-err' : 'donate-desc-hint'
+                  "
                   @input="clearError('description')"
                   @blur="validateField('description')"
                 />
                 <span class="count">{{ form.description.length }} / 200</span>
               </div>
-              <p id="donate-desc-hint" class="hint" :class="{ 'is-warn': descriptionTooShort }" aria-live="polite">
+              <p
+                id="donate-desc-hint"
+                class="hint"
+                :class="{ 'is-warn': descriptionTooShort }"
+                aria-live="polite"
+              >
                 至少 10 字。写清使用痕迹、缺失配件，能减少一半的追问
               </p>
               <p v-if="fieldErrors.description" id="donate-desc-err" class="err" aria-live="polite">
@@ -195,9 +233,7 @@
             </div>
 
             <div id="donate-images" class="field" tabindex="-1">
-              <span class="label">
-                物品照片<span class="dim">（建议上传，非必填）</span>
-              </span>
+              <span class="label"> 物品照片<span class="dim">（建议上传，非必填）</span> </span>
               <div class="up">
                 <div v-for="(image, index) in images" :key="image.key" class="thumb">
                   <img :src="image.previewUrl" alt="物品照片预览" />
@@ -237,7 +273,15 @@
 
             <div class="acts">
               <AppButton size="lg" :loading="submitting" :disabled="submitDisabled" @click="submit">
-                {{ submitting ? (uploading ? '上传图片中…' : '提交中…') : isEdit ? '重新提交审核' : '提交审核' }}
+                {{
+                  submitting
+                    ? uploading
+                      ? '上传图片中…'
+                      : '提交中…'
+                    : isEdit
+                      ? '重新提交审核'
+                      : '提交审核'
+                }}
               </AppButton>
             </div>
           </div>
@@ -247,9 +291,27 @@
           <div class="sidecard">
             <h3>提交后会发生什么</h3>
             <ol class="steps">
-              <li><span class="n">1</span><div><b>等待审核</b><p>管理员在 1 个工作日内处理</p></div></li>
-              <li><span class="n">2</span><div><b>送到驿站</b><p>审核通过后请把实物送达所选驿站</p></div></li>
-              <li><span class="n">3</span><div><b>收货上架</b><p>管理员核对数量后，物品出现在发现页</p></div></li>
+              <li>
+                <span class="n">1</span>
+                <div>
+                  <b>等待审核</b>
+                  <p>管理员在 1 个工作日内处理</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">2</span>
+                <div>
+                  <b>送到驿站</b>
+                  <p>审核通过后请把实物送达所选驿站</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">3</span>
+                <div>
+                  <b>收货上架</b>
+                  <p>管理员核对数量后，物品出现在发现页</p>
+                </div>
+              </li>
             </ol>
           </div>
 
@@ -285,7 +347,13 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import AsyncState from '@/components/base/AsyncState.vue'
 import ErrorState from '@/components/base/ErrorState.vue'
 import AppButton from '@/components/base/AppButton.vue'
-import { createItem, fetchDiscoverItems, fetchItemDetail, updateItem, uploadImage } from '@/api/items'
+import {
+  createItem,
+  fetchDiscoverItems,
+  fetchItemDetail,
+  updateItem,
+  uploadImage,
+} from '@/api/items'
 import { useRequest } from '@/composables/useRequest'
 import { useToast } from '@/composables/useToast'
 import { compressImage, extensionOf, isSupportedImage, MAX_IMAGE_COUNT } from '@/utils/image'
@@ -369,12 +437,16 @@ watch(
   { immediate: true },
 )
 
-const selectedStation = computed(() => stations.value.find((station) => station.id === form.stationId) ?? null)
+const selectedStation = computed(
+  () => stations.value.find((station) => station.id === form.stationId) ?? null,
+)
 const descriptionTooShort = computed(() => {
   const length = form.description.trim().length
   return length > 0 && length < 10
 })
-const editBlocked = computed(() => isEdit && editStatus.value !== '' && editStatus.value !== 'REJECTED')
+const editBlocked = computed(
+  () => isEdit && editStatus.value !== '' && editStatus.value !== 'REJECTED',
+)
 
 // 空描述允许点提交，一次展示全部必填项错误；已输入但不足 10 字时禁用，
 // 避免用户以为 5 个字也能提交
