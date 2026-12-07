@@ -12,11 +12,11 @@
     "npm": ">=10"
   },
   "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "build": "npm run build -w project/front",
-    "start": "npm run start -w project/backend",
-    "db:push": "npm run db:push -w project/backend",
-    "db:seed": "npm run db:seed -w project/backend",
-    "db:reset": "npm run db:reset -w project/backend"
+    "dev": "node scripts/check-node.mjs && node scripts/dev.mjs",
+    "build": "node scripts/check-node.mjs && npm run build -w project/front",
+    "start": "node scripts/check-node.mjs && npm run start -w project/backend",
+    "db:push": "node scripts/check-node.mjs && npm run db:push -w project/backend",
+    "db:seed": "node scripts/check-node.mjs && npm run db:seed -w project/backend",
+    "db:reset": "node scripts/check-node.mjs && npm run db:reset -w project/backend"
   }
 }
