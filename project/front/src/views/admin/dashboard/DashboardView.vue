@@ -78,7 +78,12 @@
               </div>
               <div v-else class="donut-wrap">
                 <!-- 环图用 conic-gradient：颜色与图例来自同一个数组，顺序天然一致 -->
-                <div class="donut" :style="{ background: donutBg }" role="img" :aria-label="donutLabel">
+                <div
+                  class="donut"
+                  :style="{ background: donutBg }"
+                  role="img"
+                  :aria-label="donutLabel"
+                >
                   <span class="donut-ctr">
                     <b>{{ data.collectedTotal }}</b>
                     <i>件已核销</i>
@@ -154,30 +159,37 @@
                 size="small"
                 empty-text="暂无滞销物品，在架批次均在 30 天内"
               >
-              <el-table-column label="物品" min-width="200">
-                <template #default="{ row }">
-                  <span class="stale-title">{{ (row as StaleItem).title }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="品类" width="112">
-                <template #default="{ row }">
-                  <span class="cat-tag">{{ (row as StaleItem).categoryName }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="余量" width="72">
-                <template #default="{ row }">{{ (row as StaleItem).available }} 件</template>
-              </el-table-column>
-              <el-table-column label="在架天数" width="92">
-                <template #default="{ row }">
-                  <span class="days-bad">{{ (row as StaleItem).days }} 天</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="72">
-                <template #default="{ row }">
-                  <a class="op" role="button" tabindex="0" @click="offline(row as StaleItem)" @keydown.enter="offline(row as StaleItem)">下架</a>
-                </template>
-              </el-table-column>
-            </el-table>
+                <el-table-column label="物品" min-width="200">
+                  <template #default="{ row }">
+                    <span class="stale-title">{{ (row as StaleItem).title }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="品类" width="112">
+                  <template #default="{ row }">
+                    <span class="cat-tag">{{ (row as StaleItem).categoryName }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="余量" width="72">
+                  <template #default="{ row }">{{ (row as StaleItem).available }} 件</template>
+                </el-table-column>
+                <el-table-column label="在架天数" width="92">
+                  <template #default="{ row }">
+                    <span class="days-bad">{{ (row as StaleItem).days }} 天</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="72">
+                  <template #default="{ row }">
+                    <a
+                      class="op"
+                      role="button"
+                      tabindex="0"
+                      @click="offline(row as StaleItem)"
+                      @keydown.enter="offline(row as StaleItem)"
+                      >下架</a
+                    >
+                  </template>
+                </el-table-column>
+              </el-table>
             </div>
           </section>
         </div>
@@ -188,7 +200,9 @@
     <el-dialog v-model="carbonOpen" title="碳减排估算口径" width="min(560px, 92vw)" append-to-body>
       <div class="carbon">
         <p class="carbon-lb">计算式</p>
-        <p class="formula">碳减排量(kgCO₂e) = Σ ( 品类单件估重(kg) × 品类单位碳因子(kgCO₂e/kg) × 已核销数量 )</p>
+        <p class="formula">
+          碳减排量(kgCO₂e) = Σ ( 品类单件估重(kg) × 品类单位碳因子(kgCO₂e/kg) × 已核销数量 )
+        </p>
         <p class="carbon-cur">
           当前累计：<b>{{ carbonText }}</b> kg CO₂e（估算值）
         </p>
@@ -196,22 +210,22 @@
         <p class="carbon-lb">系数表</p>
         <div class="table-scroll">
           <table class="factor-tb">
-          <thead>
-            <tr>
-              <th scope="col">品类</th>
-              <th scope="col">单件估重</th>
-              <th scope="col">单位碳因子</th>
-              <th scope="col">单件减排量</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="f in data?.carbonFactors ?? []" :key="f.name">
-              <td>{{ f.name }}</td>
-              <td>{{ f.weightPerUnitKg }} kg</td>
-              <td>{{ f.co2FactorPerKg }}</td>
-              <td>{{ f.unitCo2Kg }} kgCO₂e</td>
-            </tr>
-          </tbody>
+            <thead>
+              <tr>
+                <th scope="col">品类</th>
+                <th scope="col">单件估重</th>
+                <th scope="col">单位碳因子</th>
+                <th scope="col">单件减排量</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="f in data?.carbonFactors ?? []" :key="f.name">
+                <td>{{ f.name }}</td>
+                <td>{{ f.weightPerUnitKg }} kg</td>
+                <td>{{ f.co2FactorPerKg }}</td>
+                <td>{{ f.unitCo2Kg }} kgCO₂e</td>
+              </tr>
+            </tbody>
           </table>
         </div>
 
@@ -241,7 +255,9 @@ import { BizError, type DashboardData, type StaleItem } from '@/types'
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-const { data, loading, error, errorCode, refresh } = useRequest<DashboardData>(() => fetchDashboard('quarter'))
+const { data, loading, error, errorCode, refresh } = useRequest<DashboardData>(() =>
+  fetchDashboard('quarter'),
+)
 
 // ---- 展示格式化：只做格式化，聚合与占比全部来自服务端 ----
 
@@ -391,11 +407,11 @@ onBeforeUnmount(() => {
 
 async function offline(row: StaleItem): Promise<void> {
   try {
-    await ElMessageBox.confirm(
-      `确认下架「${row.title}」？下架后将不再公开展示。`,
-      '下架确认',
-      { confirmButtonText: '确认下架', cancelButtonText: '取消', type: 'warning' },
-    )
+    await ElMessageBox.confirm(`确认下架「${row.title}」？下架后将不再公开展示。`, '下架确认', {
+      confirmButtonText: '确认下架',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
   } catch {
     return // 用户取消
   }
@@ -894,7 +910,12 @@ async function offline(row: StaleItem): Promise<void> {
 }
 
 .sk-block {
-  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background: linear-gradient(
+    90deg,
+    var(--c-ink-100) 25%,
+    var(--c-bg-soft) 37%,
+    var(--c-ink-100) 63%
+  );
   background-size: 400% 100%;
   animation: dash-shimmer calc(var(--dur-slow) * 3.5) ease-in-out infinite;
   border-radius: var(--r-8);

@@ -36,8 +36,16 @@
         <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
       <div v-if="activeTab === 'PENDING'" class="right">
-        <el-button size="small" :disabled="!selectedRows.length" @click="openBatchReject">批量驳回</el-button>
-        <el-button size="small" type="primary" :disabled="!selectedRows.length" @click="batchApprove">批量通过</el-button>
+        <el-button size="small" :disabled="!selectedRows.length" @click="openBatchReject"
+          >批量驳回</el-button
+        >
+        <el-button
+          size="small"
+          type="primary"
+          :disabled="!selectedRows.length"
+          @click="batchApprove"
+          >批量通过</el-button
+        >
       </div>
     </div>
 
@@ -59,75 +67,103 @@
             class="tb"
             @selection-change="onSelectionChange"
           >
-          <!-- 跨页保留勾选：reserve-selection + row-key（原型 06 交互说明第 2 条） -->
-          <el-table-column v-if="showSelection" type="selection" width="40" reserve-selection />
-          <el-table-column label="图片" width="64">
-            <template #default="{ row }">
-              <div class="thumb-s ph">
-                <BlurUpImage
-                  v-if="row.images.length"
-                  :src="'/uploads/' + row.images[0]"
-                  alt="物品照片"
-                  ratio="1 / 1"
-                />
-                <span v-else role="img" aria-label="物品照片，暂未上传">暂无</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="物品 / 登记人" min-width="240">
-            <template #default="{ row }">
-              <div class="tb-title">{{ row.title }}</div>
-              <div class="tb-sub">{{ row.donorName }} · {{ row.donorStudentNo }} · {{ row.stationName }}</div>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="activeTab !== 'RECEIVING'" label="品类" width="110">
-            <template #default="{ row }">
-              <span class="tag">{{ row.categoryName }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="activeTab === 'RECEIVING'" label="申报数量" width="100">
-            <template #default="{ row }">{{ row.totalQty }} 件</template>
-          </el-table-column>
-          <el-table-column v-else label="数量" width="90">
-            <template #default="{ row }">
-              <div>{{ row.totalQty }} 件</div>
-              <div v-if="activeTab === 'ON_SHELF'" class="tb-sub">余 {{ row.available }}</div>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="activeTab === 'RECEIVING'" label="审核通过" width="110">
-            <template #default="{ row }">{{ fmt(row.approvedAt) }}</template>
-          </el-table-column>
-          <el-table-column v-else label="提交时间" width="110">
-            <template #default="{ row }">{{ fmt(row.submittedAt) }}</template>
-          </el-table-column>
-          <el-table-column label="状态" width="86">
-            <template #default="{ row }">
-              <span class="tag" :class="statusClass(row.status)"><span class="dot"></span>{{ ITEM_STATUS_TEXT[row.status] }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="156">
-            <template #default="{ row }">
-              <div class="ops">
-                <template v-if="row.status === 'PENDING'">
-                  <button type="button" class="lk" @click="approve(row as AdminItemRow)">通过</button>
-                  <button type="button" class="lk danger" @click="openReject(row as AdminItemRow, 'reject')">驳回</button>
-                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
-                </template>
-                <template v-else-if="row.status === 'RECEIVING'">
-                  <button type="button" class="lk" @click="openReceive(row as AdminItemRow)">收货确认</button>
-                  <button type="button" class="lk danger" @click="openReject(row as AdminItemRow, 'return')">退回</button>
-                </template>
-                <template v-else-if="row.status === 'ON_SHELF'">
-                  <button type="button" class="lk danger" @click="offline(row as AdminItemRow)">下架</button>
-                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
-                </template>
-                <template v-else>
-                  <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">详情</button>
-                </template>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
+            <!-- 跨页保留勾选：reserve-selection + row-key（原型 06 交互说明第 2 条） -->
+            <el-table-column v-if="showSelection" type="selection" width="40" reserve-selection />
+            <el-table-column label="图片" width="64">
+              <template #default="{ row }">
+                <div class="thumb-s ph">
+                  <BlurUpImage
+                    v-if="row.images.length"
+                    :src="'/uploads/' + row.images[0]"
+                    alt="物品照片"
+                    ratio="1 / 1"
+                  />
+                  <span v-else role="img" aria-label="物品照片，暂未上传">暂无</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="物品 / 登记人" min-width="240">
+              <template #default="{ row }">
+                <div class="tb-title">{{ row.title }}</div>
+                <div class="tb-sub">
+                  {{ row.donorName }} · {{ row.donorStudentNo }} · {{ row.stationName }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="activeTab !== 'RECEIVING'" label="品类" width="110">
+              <template #default="{ row }">
+                <span class="tag">{{ row.categoryName }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="activeTab === 'RECEIVING'" label="申报数量" width="100">
+              <template #default="{ row }">{{ row.totalQty }} 件</template>
+            </el-table-column>
+            <el-table-column v-else label="数量" width="90">
+              <template #default="{ row }">
+                <div>{{ row.totalQty }} 件</div>
+                <div v-if="activeTab === 'ON_SHELF'" class="tb-sub">余 {{ row.available }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="activeTab === 'RECEIVING'" label="审核通过" width="110">
+              <template #default="{ row }">{{ fmt(row.approvedAt) }}</template>
+            </el-table-column>
+            <el-table-column v-else label="提交时间" width="110">
+              <template #default="{ row }">{{ fmt(row.submittedAt) }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="86">
+              <template #default="{ row }">
+                <span class="tag" :class="statusClass(row.status)"
+                  ><span class="dot"></span>{{ ITEM_STATUS_TEXT[row.status] }}</span
+                >
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="156">
+              <template #default="{ row }">
+                <div class="ops">
+                  <template v-if="row.status === 'PENDING'">
+                    <button type="button" class="lk" @click="approve(row as AdminItemRow)">
+                      通过
+                    </button>
+                    <button
+                      type="button"
+                      class="lk danger"
+                      @click="openReject(row as AdminItemRow, 'reject')"
+                    >
+                      驳回
+                    </button>
+                    <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">
+                      详情
+                    </button>
+                  </template>
+                  <template v-else-if="row.status === 'RECEIVING'">
+                    <button type="button" class="lk" @click="openReceive(row as AdminItemRow)">
+                      收货确认
+                    </button>
+                    <button
+                      type="button"
+                      class="lk danger"
+                      @click="openReject(row as AdminItemRow, 'return')"
+                    >
+                      退回
+                    </button>
+                  </template>
+                  <template v-else-if="row.status === 'ON_SHELF'">
+                    <button type="button" class="lk danger" @click="offline(row as AdminItemRow)">
+                      下架
+                    </button>
+                    <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">
+                      详情
+                    </button>
+                  </template>
+                  <template v-else>
+                    <button type="button" class="lk" @click="openDetail(row as AdminItemRow)">
+                      详情
+                    </button>
+                  </template>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
         </div>
 
         <div class="pgn">
@@ -183,12 +219,19 @@
       :close-on-click-modal="false"
     >
       <p class="ms">
-        {{ rejectDlg.kind === 'reject'
-          ? '驳回后捐赠人可在「我的记录」中修改信息并重新提交'
-          : '实物与申报不符时退回，捐赠人可修改后重新提交' }}
+        {{
+          rejectDlg.kind === 'reject'
+            ? '驳回后捐赠人可在「我的记录」中修改信息并重新提交'
+            : '实物与申报不符时退回，捐赠人可修改后重新提交'
+        }}
       </p>
-      <div class="mrow"><span>物品</span><b>{{ rejectDlg.item?.title }}</b></div>
-      <div class="mrow"><span>登记人</span><b>{{ rejectDlg.item?.donorName }} · {{ rejectDlg.item?.donorStudentNo }}</b></div>
+      <div class="mrow">
+        <span>物品</span><b>{{ rejectDlg.item?.title }}</b>
+      </div>
+      <div class="mrow">
+        <span>登记人</span
+        ><b>{{ rejectDlg.item?.donorName }} · {{ rejectDlg.item?.donorStudentNo }}</b>
+      </div>
       <div class="mfield">
         <label class="label" for="reject-reason">原因（必填）</label>
         <el-input
@@ -200,10 +243,16 @@
           show-word-limit
           placeholder="请填写原因，捐赠人将看到这段文字（至少 5 个字）"
         />
-        <div v-if="rejectDlg.reason.trim().length > 0 && !rejectValid" class="err" aria-live="polite">
+        <div
+          v-if="rejectDlg.reason.trim().length > 0 && !rejectValid"
+          class="err"
+          aria-live="polite"
+        >
           {{ rejectError }}
         </div>
-        <div v-if="rejectDlg.serverError" class="err" aria-live="polite">{{ rejectDlg.serverError }}</div>
+        <div v-if="rejectDlg.serverError" class="err" aria-live="polite">
+          {{ rejectDlg.serverError }}
+        </div>
       </div>
       <template #footer>
         <el-button @click="rejectDlg.visible = false">取消</el-button>
@@ -219,26 +268,51 @@
     </el-dialog>
 
     <!-- 收货确认弹窗（原型 06 第二屏）：可修正实收数量，不一致时黄色提示留痕 -->
-    <el-dialog v-model="receiveDlg.visible" title="收货确认" width="472px" append-to-body :close-on-click-modal="false">
+    <el-dialog
+      v-model="receiveDlg.visible"
+      title="收货确认"
+      width="472px"
+      append-to-body
+      :close-on-click-modal="false"
+    >
       <p class="ms">请核对实物，确认后物品将出现在「发现」页供领取</p>
-      <div class="mrow"><span>物品</span><b>{{ receiveDlg.item?.title }}</b></div>
-      <div class="mrow"><span>登记人</span><b>{{ receiveDlg.item?.donorName }} · {{ receiveDlg.item?.donorStudentNo }}</b></div>
-      <div class="mrow"><span>申报数量</span><b>{{ receiveDlg.item?.totalQty }} 件</b></div>
-      <div class="mrow"><span>送达驿站</span><b>{{ receiveDlg.item?.stationName }}</b></div>
+      <div class="mrow">
+        <span>物品</span><b>{{ receiveDlg.item?.title }}</b>
+      </div>
+      <div class="mrow">
+        <span>登记人</span
+        ><b>{{ receiveDlg.item?.donorName }} · {{ receiveDlg.item?.donorStudentNo }}</b>
+      </div>
+      <div class="mrow">
+        <span>申报数量</span><b>{{ receiveDlg.item?.totalQty }} 件</b>
+      </div>
+      <div class="mrow">
+        <span>送达驿站</span><b>{{ receiveDlg.item?.stationName }}</b>
+      </div>
       <div class="mfield">
         <label class="label" for="receive-qty">实收数量</label>
         <div class="qty-row">
-          <el-input-number id="receive-qty" v-model="receiveDlg.actualQty" :min="1" :max="99" :step="1" step-strictly />
+          <el-input-number
+            id="receive-qty"
+            v-model="receiveDlg.actualQty"
+            :min="1"
+            :max="99"
+            :step="1"
+            step-strictly
+          />
           <span class="dim qty-unit">件</span>
           <span v-if="receiveMismatch" class="warn-text">
-            与申报数量相差 {{ Math.abs(receiveDlg.actualQty - (receiveDlg.item?.totalQty ?? 0)) }} 件
+            与申报数量相差
+            {{ Math.abs(receiveDlg.actualQty - (receiveDlg.item?.totalQty ?? 0)) }} 件
           </span>
         </div>
         <div v-if="receiveMismatch" class="warn-line">
           <b>注意：</b>实收数量与申报不一致的情况将记入流转履历，并通知捐赠人。
         </div>
         <div v-if="!receiveValid" class="err" aria-live="polite">{{ receiveError }}</div>
-        <div v-if="receiveDlg.serverError" class="err" aria-live="polite">{{ receiveDlg.serverError }}</div>
+        <div v-if="receiveDlg.serverError" class="err" aria-live="polite">
+          {{ receiveDlg.serverError }}
+        </div>
       </div>
       <template #footer>
         <el-button @click="receiveDlg.visible = false">取消</el-button>
@@ -257,17 +331,45 @@
     <!-- 详情弹窗：只读信息，含驳回原因与入库编号 -->
     <el-dialog v-model="detailDlg.visible" title="批次详情" width="472px" append-to-body>
       <template v-if="detailDlg.visible">
-        <div class="mrow"><span>物品</span><b>{{ detailDlg.item?.title }}</b></div>
-        <div class="mrow"><span>状态</span><b>{{ ITEM_STATUS_TEXT[detailDlg.item!.status] }}</b></div>
-        <div class="mrow"><span>品类</span><b>{{ detailDlg.item?.categoryName }}</b></div>
-        <div class="mrow"><span>成色</span><b>{{ CONDITION_TEXT[detailDlg.item?.condition ?? ''] }}</b></div>
-        <div class="mrow"><span>数量</span><b>{{ detailDlg.item?.totalQty }} 件<span v-if="detailDlg.item?.status === 'ON_SHELF'">（余 {{ detailDlg.item?.available }}）</span></b></div>
-        <div class="mrow"><span>驿站</span><b>{{ detailDlg.item?.stationName }}</b></div>
-        <div class="mrow"><span>登记人</span><b>{{ detailDlg.item?.donorName }} · {{ detailDlg.item?.donorStudentNo }}</b></div>
-        <div class="mrow"><span>提交时间</span><b>{{ fmtFull(detailDlg.item?.submittedAt) }}</b></div>
-        <div v-if="detailDlg.item?.code" class="mrow"><span>入库编号</span><b>{{ detailDlg.item?.code }}</b></div>
-        <div v-if="detailDlg.item?.shelfAt" class="mrow"><span>上架时间</span><b>{{ fmtFull(detailDlg.item?.shelfAt) }}</b></div>
-        <div v-if="detailDlg.item?.rejectReason" class="mrow"><span>驳回原因</span><b class="danger-text">{{ detailDlg.item?.rejectReason }}</b></div>
+        <div class="mrow">
+          <span>物品</span><b>{{ detailDlg.item?.title }}</b>
+        </div>
+        <div class="mrow">
+          <span>状态</span><b>{{ ITEM_STATUS_TEXT[detailDlg.item!.status] }}</b>
+        </div>
+        <div class="mrow">
+          <span>品类</span><b>{{ detailDlg.item?.categoryName }}</b>
+        </div>
+        <div class="mrow">
+          <span>成色</span><b>{{ CONDITION_TEXT[detailDlg.item?.condition ?? ''] }}</b>
+        </div>
+        <div class="mrow">
+          <span>数量</span
+          ><b
+            >{{ detailDlg.item?.totalQty }} 件<span v-if="detailDlg.item?.status === 'ON_SHELF'"
+              >（余 {{ detailDlg.item?.available }}）</span
+            ></b
+          >
+        </div>
+        <div class="mrow">
+          <span>驿站</span><b>{{ detailDlg.item?.stationName }}</b>
+        </div>
+        <div class="mrow">
+          <span>登记人</span
+          ><b>{{ detailDlg.item?.donorName }} · {{ detailDlg.item?.donorStudentNo }}</b>
+        </div>
+        <div class="mrow">
+          <span>提交时间</span><b>{{ fmtFull(detailDlg.item?.submittedAt) }}</b>
+        </div>
+        <div v-if="detailDlg.item?.code" class="mrow">
+          <span>入库编号</span><b>{{ detailDlg.item?.code }}</b>
+        </div>
+        <div v-if="detailDlg.item?.shelfAt" class="mrow">
+          <span>上架时间</span><b>{{ fmtFull(detailDlg.item?.shelfAt) }}</b>
+        </div>
+        <div v-if="detailDlg.item?.rejectReason" class="mrow">
+          <span>驳回原因</span><b class="danger-text">{{ detailDlg.item?.rejectReason }}</b>
+        </div>
         <div class="desc-block">
           <span>物品描述</span>
           <p>{{ detailDlg.item?.description }}</p>
@@ -276,7 +378,13 @@
     </el-dialog>
 
     <!-- 批量驳回弹窗：统一原因 -->
-    <el-dialog v-model="batchRejectDlg.visible" title="批量驳回" width="472px" append-to-body :close-on-click-modal="false">
+    <el-dialog
+      v-model="batchRejectDlg.visible"
+      title="批量驳回"
+      width="472px"
+      append-to-body
+      :close-on-click-modal="false"
+    >
       <p class="ms">将对选中的 {{ selectedRows.length }} 个批次使用同一原因驳回</p>
       <div class="mfield">
         <label class="label" for="batch-reject-reason">原因（必填）</label>
@@ -289,7 +397,11 @@
           show-word-limit
           placeholder="请填写统一原因（至少 5 个字）"
         />
-        <div v-if="batchRejectDlg.reason.trim().length > 0 && !batchRejectValid" class="err" aria-live="polite">
+        <div
+          v-if="batchRejectDlg.reason.trim().length > 0 && !batchRejectValid"
+          class="err"
+          aria-live="polite"
+        >
           {{ batchRejectError }}
         </div>
       </div>
@@ -330,7 +442,14 @@ import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import { showToast } from '@/composables/useToast'
 import { fetchAdminItems, approveItem, rejectItem, receiveItem, offlineItem } from '@/api/admin'
-import { BizError, CONDITION_TEXT, ITEM_STATUS_TEXT, receiveSchema, rejectSchema, type AdminItemRow } from '@/types'
+import {
+  BizError,
+  CONDITION_TEXT,
+  ITEM_STATUS_TEXT,
+  receiveSchema,
+  rejectSchema,
+  type AdminItemRow,
+} from '@/types'
 
 // script setup 约定：v 开头的局部变量会被识别为模板指令
 const vLoading = ElLoadingDirective
@@ -339,11 +458,31 @@ const PAGE_SIZE = 10
 
 // Tab 顺序与原型 06 一致；数量为 0 的组仍可进入（灰色由 CSS 角标表达）
 const TABS: { status: string; label: string; empty: { title: string; desc: string } }[] = [
-  { status: 'PENDING', label: '待审核', empty: { title: '当前没有待审核的批次', desc: '新的捐赠提交后会出现在这里' } },
-  { status: 'RECEIVING', label: '待收货', empty: { title: '没有待收货的批次', desc: '审核通过后，等待实物送达驿站' } },
-  { status: 'ON_SHELF', label: '在架', empty: { title: '没有在架批次', desc: '收货确认后的批次会在这里上架供领取' } },
-  { status: 'REJECTED', label: '已驳回', empty: { title: '没有已驳回的批次', desc: '驳回后等待捐赠人修改重提' } },
-  { status: 'OFFLINE', label: '已下架', empty: { title: '没有已下架的批次', desc: '滞销或不宜继续展示的批次会归档在这里' } },
+  {
+    status: 'PENDING',
+    label: '待审核',
+    empty: { title: '当前没有待审核的批次', desc: '新的捐赠提交后会出现在这里' },
+  },
+  {
+    status: 'RECEIVING',
+    label: '待收货',
+    empty: { title: '没有待收货的批次', desc: '审核通过后，等待实物送达驿站' },
+  },
+  {
+    status: 'ON_SHELF',
+    label: '在架',
+    empty: { title: '没有在架批次', desc: '收货确认后的批次会在这里上架供领取' },
+  },
+  {
+    status: 'REJECTED',
+    label: '已驳回',
+    empty: { title: '没有已驳回的批次', desc: '驳回后等待捐赠人修改重提' },
+  },
+  {
+    status: 'OFFLINE',
+    label: '已下架',
+    empty: { title: '没有已下架的批次', desc: '滞销或不宜继续展示的批次会归档在这里' },
+  },
 ]
 
 const activeTab = ref('PENDING')
@@ -363,8 +502,12 @@ const tableRef = ref<TableInstance>()
 let fetchSeq = 0
 let keywordTimer: ReturnType<typeof setTimeout> | null = null
 
-const showSelection = computed(() => activeTab.value === 'PENDING' || activeTab.value === 'RECEIVING')
-const emptyCopy = computed(() => TABS.find((t) => t.status === activeTab.value)?.empty ?? { title: '', desc: '' })
+const showSelection = computed(
+  () => activeTab.value === 'PENDING' || activeTab.value === 'RECEIVING',
+)
+const emptyCopy = computed(
+  () => TABS.find((t) => t.status === activeTab.value)?.empty ?? { title: '', desc: '' },
+)
 // 空态不止说明"没有"，还要给一个能立刻做的下一步
 const emptyActionText = computed(() => (activeTab.value === 'PENDING' ? '刷新看看' : '看待审核'))
 function onEmptyAction(): void {
@@ -397,12 +540,16 @@ const rejectError = computed(() => {
   const parsed = rejectSchema.safeParse({ reason: rejectDlg.reason })
   return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')
 })
-const receiveValid = computed(() => receiveSchema.safeParse({ actualQty: receiveDlg.actualQty }).success)
+const receiveValid = computed(
+  () => receiveSchema.safeParse({ actualQty: receiveDlg.actualQty }).success,
+)
 const receiveError = computed(() => {
   const parsed = receiveSchema.safeParse({ actualQty: receiveDlg.actualQty })
   return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')
 })
-const batchRejectValid = computed(() => rejectSchema.safeParse({ reason: batchRejectDlg.reason }).success)
+const batchRejectValid = computed(
+  () => rejectSchema.safeParse({ reason: batchRejectDlg.reason }).success,
+)
 const batchRejectError = computed(() => {
   const parsed = rejectSchema.safeParse({ reason: batchRejectDlg.reason })
   return parsed.success ? '' : (parsed.error.issues[0]?.message ?? '')

@@ -17,6 +17,37 @@
     "start": "node scripts/check-node.mjs && npm run start -w project/backend",
     "db:push": "node scripts/check-node.mjs && npm run db:push -w project/backend",
     "db:seed": "node scripts/check-node.mjs && npm run db:seed -w project/backend",
-    "db:reset": "node scripts/check-node.mjs && npm run db:reset -w project/backend"
+    "db:reset": "node scripts/check-node.mjs && npm run db:reset -w project/backend",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"{project,scripts}/**/*.{ts,vue,js,mjs,css,json}\"",
+    "format:check": "prettier --check \"{project,scripts}/**/*.{ts,vue,js,mjs,css,json}\"",
+    "type-check": "npm run type-check -w project/front && npm run type-check -w project/backend",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,vue,js,mjs}": "eslint --fix",
+    "*.{ts,vue,js,mjs,css,json}": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.74.0",
+    "vue-eslint-parser": "^10.5.1"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "vue-demi@0.14.10": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "prisma": true
   }
 }

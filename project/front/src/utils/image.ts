@@ -55,7 +55,8 @@ export async function compressImage(file: File): Promise<Blob> {
   // 极端高噪点照片可能在 0.82 时仍超 500KB，继续降质量而不是直接失败
   while (blob && blob.size > MAX_UPLOAD_BYTES && quality > 0.5) {
     quality -= 0.08
-    blob = (await toBlob(canvas, 'image/webp', quality)) ?? (await toBlob(canvas, 'image/jpeg', quality))
+    blob =
+      (await toBlob(canvas, 'image/webp', quality)) ?? (await toBlob(canvas, 'image/jpeg', quality))
   }
   if (!blob) throw new Error('图片压缩失败，请换一张试试')
   return blob

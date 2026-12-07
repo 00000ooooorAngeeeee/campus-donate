@@ -78,7 +78,12 @@ withDefaults(defineProps<Props>(), {
 .sk-chip,
 .sk-media,
 .sk-thumb {
-  background: linear-gradient(90deg, var(--c-ink-100) 25%, var(--c-bg-soft) 37%, var(--c-ink-100) 63%);
+  background: linear-gradient(
+    90deg,
+    var(--c-ink-100) 25%,
+    var(--c-bg-soft) 37%,
+    var(--c-ink-100) 63%
+  );
   background-size: 400% 100%;
   animation: sk-shimmer calc(var(--dur-slow) * 3.5) ease-in-out infinite;
 }

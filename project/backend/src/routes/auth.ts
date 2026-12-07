@@ -24,7 +24,12 @@ router.post('/login', validate({ body: loginSchema }), async (req, res, next) =>
     }
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
     const token = signToken({ id: user.id, role: user.role })
-    res.json(ok({ token, user: { id: user.id, name: user.name, role: user.role, studentNo: user.studentNo } }))
+    res.json(
+      ok({
+        token,
+        user: { id: user.id, name: user.name, role: user.role, studentNo: user.studentNo },
+      }),
+    )
   } catch (e) {
     next(e)
   }

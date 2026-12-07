@@ -11,11 +11,7 @@ import multer from 'multer'
 import { prisma } from '../lib/prisma'
 import { ok } from '../lib/response'
 import { BizError, ERR } from '../lib/errors'
-import {
-  discoverItemsQuerySchema,
-  donateItemSchema,
-  type DonateItemInput,
-} from '../lib/schema'
+import { discoverItemsQuerySchema, donateItemSchema, type DonateItemInput } from '../lib/schema'
 import { validate } from '../middleware/validate'
 import { requireAuth } from '../middleware/auth'
 import { requireRole } from '../middleware/role'
@@ -226,7 +222,9 @@ router.get('/items/:id', async (req, res, next) => {
         category: { id: item.category.id, name: item.category.name },
         station: item.station,
         co2SavedKg:
-          Math.round(item.totalQty * item.category.weightPerUnitKg * item.category.co2FactorPerKg * 10) / 10,
+          Math.round(
+            item.totalQty * item.category.weightPerUnitKg * item.category.co2FactorPerKg * 10,
+          ) / 10,
         submittedAt: item.submittedAt,
         shelfAt: item.shelfAt,
         policy: { ttlDays, maxPending },
@@ -385,7 +383,8 @@ router.patch(
       })
       if (!item) throw new BizError(ERR.NOT_FOUND, '物品不存在')
       if (item.donorId !== userId) throw new BizError(ERR.FORBIDDEN, '只能修改自己提交的捐赠')
-      if (item.status !== 'REJECTED') throw new BizError(ERR.BAD_STATE, '仅已驳回的批次可以修改重提')
+      if (item.status !== 'REJECTED')
+        throw new BizError(ERR.BAD_STATE, '仅已驳回的批次可以修改重提')
 
       await assertDonateRefs(body.categoryId, body.stationId)
       const oldReason = item.rejectReason ?? '未填写原因'

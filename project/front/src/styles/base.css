@@ -17,7 +17,13 @@ body,
 
 body {
   /* 中英文混排优先系统字体：避免引入 Web 字体拖慢首屏（架构文档 §6.5） */
-  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   font-size: var(--fs-14);
   line-height: 1.65;
   color: var(--c-ink-800);

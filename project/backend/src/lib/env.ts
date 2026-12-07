@@ -18,7 +18,10 @@ export function loadEnv(): void {
       const [, key, raw] = m
       let value = raw
       // 去掉成对引号
-      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
         value = value.slice(1, -1)
       }
       if (process.env[key] === undefined) process.env[key] = value

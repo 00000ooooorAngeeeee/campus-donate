@@ -63,7 +63,11 @@
                   :aria-label="`查看第 ${index + 1} 张图片`"
                   @click="activeImage = index"
                 >
-                  <BlurUpImage :src="`/uploads/${image}`" :alt="`${detail.title} 第 ${index + 1} 张`" ratio="1 / 1" />
+                  <BlurUpImage
+                    :src="`/uploads/${image}`"
+                    :alt="`${detail.title} 第 ${index + 1} 张`"
+                    ratio="1 / 1"
+                  />
                 </button>
               </template>
               <template v-else>
@@ -97,7 +101,9 @@
             <!-- 余量三段：可领 / 已预约 / 已领走，宽度按总量占比渲染 -->
             <div class="qbox" :class="{ empty: detail.available === 0 }">
               <div class="qtop">
-                <div class="qbig"><b>{{ detail.available }}</b> 件可领</div>
+                <div class="qbig">
+                  <b>{{ detail.available }}</b> 件可领
+                </div>
                 <div class="qof">本批次共 {{ detail.totalQty }} 件</div>
               </div>
               <div
@@ -128,7 +134,12 @@
 
             <div class="buyrow">
               <div class="stepper">
-                <button type="button" aria-label="减少数量" :disabled="qty <= 1 || maxQty === 0" @click="decQty">
+                <button
+                  type="button"
+                  aria-label="减少数量"
+                  :disabled="qty <= 1 || maxQty === 0"
+                  @click="decQty"
+                >
                   −
                 </button>
                 <span class="v" aria-live="polite">{{ qty }}</span>
@@ -163,8 +174,12 @@
 
             <div class="meta-row">
               <div>捐赠人 <b>某同学（已脱敏）</b></div>
-              <div>提交时间 <b>{{ formatDateTime(detail.submittedAt) }}</b></div>
-              <div v-if="detail.shelfAt">入库时间 <b>{{ formatDateTime(detail.shelfAt) }}</b></div>
+              <div>
+                提交时间 <b>{{ formatDateTime(detail.submittedAt) }}</b>
+              </div>
+              <div v-if="detail.shelfAt">
+                入库时间 <b>{{ formatDateTime(detail.shelfAt) }}</b>
+              </div>
             </div>
           </div>
         </section>
@@ -422,7 +437,8 @@ async function reserve(): Promise<void> {
   }
   if (item.available === 0 || item.status !== 'ON_SHELF') return
 
-  reserveTrigger.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  reserveTrigger.value =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null
   submitting.value = true
   actionError.value = ''
   try {
