@@ -136,36 +136,90 @@
         :skeleton-count="PAGE_SIZE"
         @retry="refresh"
       >
-        <ul class="grid" aria-label="在架物品列表">
-          <li
-            v-for="item in list"
-            :key="item.id"
-            v-memo="[
-              item.id,
-              item.title,
-              item.categoryName,
-              item.condition,
-              item.available,
-              item.totalQty,
-              item.stationName,
-              item.images[0],
-            ]"
-            class="grid-item"
-          >
-            <ItemCard :item="item" />
-          </li>
-        </ul>
+        <div class="discover-feed" :style="overscrollStyle">
+          <ul class="grid" aria-label="在架物品列表">
+            <li
+              v-for="item in list"
+              :key="item.id"
+              v-memo="[
+                item.id,
+                item.title,
+                item.categoryName,
+                item.condition,
+                item.available,
+                item.totalQty,
+                item.stationName,
+                item.images[0],
+              ]"
+              class="grid-item"
+            >
+              <ItemCard :item="item" />
+            </li>
 
-        <div class="more">
-          <p v-if="loadMoreError" class="more-error" role="alert">{{ loadMoreError }}</p>
-          <AppButton
-            variant="ghost"
-            :disabled="!hasMore || loadingMore"
-            :loading="loadingMore"
-            @click="loadMore"
+            <template v-if="loadingMore">
+              <li
+                v-for="n in pendingSkeletonCount"
+                :key="`more-sk-${n}`"
+                class="grid-item grid-item-sk"
+                aria-hidden="true"
+              >
+                <SkeletonCard />
+              </li>
+            </template>
+          </ul>
+
+          <div ref="sentinelRef" class="load-sentinel" aria-hidden="true" />
+
+          <div v-if="loadingMore" class="load-status" role="status" aria-live="polite">
+            <span class="load-spinner" aria-hidden="true" />
+            <span>正在加载更多好物…</span>
+          </div>
+
+          <div v-else-if="loadMoreError" class="load-error-box">
+            <p class="more-error" role="alert">{{ loadMoreError }}</p>
+            <AppButton variant="ghost" size="sm" @click="loadMore">重试加载</AppButton>
+          </div>
+
+          <div
+            v-else-if="!hasMore && list.length > 0"
+            class="end-cap"
+            :class="{ active: isOverscrollActive }"
           >
-            {{ hasMore ? '加载更多' : '已经到底了' }}
-          </AppButton>
+            <div class="end-divider">
+              <span class="end-line" aria-hidden="true" />
+              <div class="end-badge">
+                <svg class="end-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M5 10.5c2.2-3.2 5.4-4.5 9.2-3.8 1.9.35 3.4 1.3 4.8 2.8M19 13.5c-2.2 3.2-5.4 4.5-9.2 3.8-1.9-.35-3.4-1.3-4.8-2.8"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M16.5 6.8 19.3 9.7l-3.6.3M7.5 17.2 4.7 14.3l3.6-.3"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>已经到底啦 · 共 {{ total }} 件在架好物已全部看完</span>
+              </div>
+              <span class="end-line" aria-hidden="true" />
+            </div>
+
+            <p class="end-sub">
+              {{
+                isOverscrollActive
+                  ? '没有更多啦，松手回弹'
+                  : '可以试试切换筛选条件，或发布你的闲置'
+              }}
+            </p>
+
+            <button type="button" class="back-top-btn" @click="scrollToTop">
+              回到顶部 <span aria-hidden="true">↑</span>
+            </button>
+          </div>
         </div>
 
         <template #empty>
@@ -184,7 +238,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
@@ -194,6 +248,7 @@ import AppButton from '@/components/base/AppButton.vue'
 import SkeletonCard from '@/components/base/SkeletonCard.vue'
 import ItemCard from '@/components/business/ItemCard.vue'
 import { fetchDiscoverItems } from '@/api/items'
+import { useBottomOverscroll } from '@/composables/useBottomOverscroll'
 import { useRequest } from '@/composables/useRequest'
 import { useDictStore } from '@/stores/dict'
 import { BizError, type Condition, type DiscoverItem, type DiscoverSort } from '@/types'
@@ -246,6 +301,9 @@ const extra = ref<DiscoverItem[]>([])
 const loadedPage = ref(1)
 const loadingMore = ref(false)
 const loadMoreError = ref('')
+const exhausted = ref(false)
+const queryVersion = ref(0)
+const sentinelRef = ref<HTMLElement | null>(null)
 
 function buildParams(targetPage: number) {
   return {
@@ -277,7 +335,20 @@ const stations = computed(() => {
   return dict.stationsFresh ? dict.stations : []
 })
 const summary = computed(() => data.value?.summary ?? null)
-const hasMore = computed(() => list.value.length < total.value)
+const hasMore = computed(() => !exhausted.value && list.value.length < total.value)
+const pendingSkeletonCount = computed(() =>
+  Math.min(4, Math.max(1, total.value - list.value.length)),
+)
+
+const {
+  isActive: isOverscrollActive,
+  overscrollStyle,
+  reset: resetOverscroll,
+} = useBottomOverscroll({
+  enabled: computed(
+    () => !loading.value && !loadingMore.value && !hasMore.value && list.value.length > 0,
+  ),
+})
 
 // 列表响应里的字典写回缓存，后续 1 小时内其他页面/再次进入可直接用
 watch(
@@ -296,13 +367,54 @@ const initialError = computed(() => (data.value ? '' : error.value))
 watch(
   () => route.query,
   () => {
+    queryVersion.value += 1
+    loadingMore.value = false
     extra.value = []
     loadedPage.value = 1
     loadMoreError.value = ''
+    exhausted.value = false
+    resetOverscroll()
     searchText.value = firstQuery('keyword')
     void refresh()
   },
 )
+
+function checkSentinelInView(): void {
+  const el = sentinelRef.value
+  if (!el || loading.value || loadingMore.value || !hasMore.value || loadMoreError.value) return
+  const rect = el.getBoundingClientRect()
+  if (rect.top <= window.innerHeight + 320) {
+    void loadMore()
+  }
+}
+
+watch(loading, (val) => {
+  if (!val) {
+    void nextTick(checkSentinelInView)
+  }
+})
+
+watch(sentinelRef, (el, _prev, onCleanup) => {
+  if (!el) return
+  if (typeof IntersectionObserver === 'undefined') {
+    const onScrollFallback = () => checkSentinelInView()
+    window.addEventListener('scroll', onScrollFallback, { passive: true })
+    void nextTick(checkSentinelInView)
+    onCleanup(() => window.removeEventListener('scroll', onScrollFallback))
+    return
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && !loadMoreError.value) {
+        void loadMore()
+      }
+    },
+    { rootMargin: '0px 0px 320px 0px', threshold: 0 },
+  )
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
+})
 
 function updateQuery(patch: Record<string, string | undefined>): void {
   const next: Record<string, string> = {}
@@ -358,19 +470,45 @@ function viewAll(): void {
 }
 
 async function loadMore(): Promise<void> {
-  if (loadingMore.value || !hasMore.value) return
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  const version = queryVersion.value
+  const startedAt = performance.now()
   loadingMore.value = true
   loadMoreError.value = ''
   try {
     const res = await fetchDiscoverItems(buildParams(loadedPage.value + 1))
+    if (version !== queryVersion.value) return
+
+    const remain = 240 - (performance.now() - startedAt)
+    if (remain > 0) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, remain))
+      if (version !== queryVersion.value) return
+    }
+
+    if (res.list.length === 0) {
+      exhausted.value = true
+      return
+    }
     extra.value = [...extra.value, ...res.list]
     loadedPage.value += 1
   } catch (e) {
-    // 加载更多失败不清空已看内容，只在按钮上方给可重试的提示
+    if (version !== queryVersion.value) return
+    // 加载更多失败不清空已看内容，只在底部给可重试的提示
     loadMoreError.value = e instanceof BizError ? e.message : '加载更多失败，请稍后重试'
   } finally {
-    loadingMore.value = false
+    if (version === queryVersion.value) {
+      loadingMore.value = false
+      void nextTick(checkSentinelInView)
+    }
   }
+}
+
+function scrollToTop(): void {
+  const reduced =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
 }
 </script>
 
@@ -703,6 +841,10 @@ async function loadMore(): Promise<void> {
   box-shadow: var(--sh-1);
 }
 
+.discover-feed {
+  position: relative;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -712,6 +854,11 @@ async function loadMore(): Promise<void> {
 .grid-item {
   display: flex;
   min-width: 0;
+  animation: card-in var(--dur-base) var(--dur-ease) both;
+}
+
+.grid-item-sk {
+  animation: none;
 }
 
 .grid-item > * {
@@ -719,7 +866,50 @@ async function loadMore(): Promise<void> {
   min-width: 0;
 }
 
-.more {
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.load-sentinel {
+  width: 100%;
+  height: 1px;
+  pointer-events: none;
+}
+
+.load-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  padding: var(--sp-24) 0 var(--sp-8);
+  color: var(--c-ink-500);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.load-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--c-primary-200);
+  border-top-color: var(--c-primary);
+  border-radius: var(--r-pill);
+  animation: load-spin 0.72s linear infinite;
+}
+
+@keyframes load-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.load-error-box {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -730,6 +920,110 @@ async function loadMore(): Promise<void> {
 .more-error {
   color: var(--c-danger);
   font-size: var(--fs-12);
+}
+
+.end-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: var(--sp-32) 0 var(--sp-8);
+  transition: transform var(--dur-fast) var(--dur-ease);
+}
+
+.end-divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+}
+
+.end-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-line));
+}
+
+.end-line:last-child {
+  background: linear-gradient(270deg, transparent, var(--c-line));
+}
+
+.end-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-1);
+  color: var(--c-ink-600);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-fast) var(--dur-ease),
+    border-color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
+}
+
+.end-ico {
+  width: 14px;
+  height: 14px;
+  color: var(--c-primary);
+  flex: none;
+}
+
+.end-cap.active .end-badge {
+  transform: translateY(-2px) scale(1.02);
+  border-color: var(--c-primary-300);
+  background: var(--c-primary-s);
+  color: var(--c-primary-d);
+  box-shadow: 0 4px 14px rgba(47, 125, 79, 0.14);
+}
+
+.end-sub {
+  font-size: var(--fs-12);
+  color: var(--c-ink-400);
+  transition: color var(--dur-fast) var(--dur-ease);
+}
+
+.end-cap.active .end-sub {
+  color: var(--c-primary-d);
+  font-weight: 500;
+}
+
+.back-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 5px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-line);
+  background: var(--c-white);
+  color: var(--c-ink-600);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  box-shadow: var(--sh-1);
+  transition:
+    transform var(--dur-fast) var(--dur-ease),
+    border-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease);
+}
+
+.back-top-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(47, 125, 79, 0.42);
+  color: var(--c-primary-d);
+  background: var(--c-bg-soft);
+}
+
+.back-top-btn:active {
+  transform: scale(0.97);
 }
 
 /* 首屏骨架：高度对齐运营位、筛选条与结果头，加载完成不推动页面 */

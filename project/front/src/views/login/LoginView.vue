@@ -177,7 +177,10 @@
             <span>管理员</span><code>admin / admin123</code>
           </button>
           <button type="button" class="demo-row" @click="fill('2022010101', '123456')">
-            <span>学生（有收藏与通知）</span><code>2022010101 / 123456</code>
+            <span>学生 A（有收藏与通知）</span><code>2022010101 / 123456</code>
+          </button>
+          <button type="button" class="demo-row" @click="fill('2022010102', '123456')">
+            <span>学生 B（锁单联动演示）</span><code>2022010102 / 123456</code>
           </button>
           <button type="button" class="demo-row" @click="fill('2023010202', '123456')">
             <span>学生（无历史记录）</span><code>2023010202 / 123456</code>
