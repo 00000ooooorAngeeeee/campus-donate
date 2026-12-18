@@ -189,8 +189,6 @@
         </div>
       </div>
     </div>
-
-    <div class="lg-foot">《Web前端开发技术与UI设计》期末大作业 · 第三小组 · 钱塘流物</div>
   </main>
 </template>
 
@@ -628,15 +626,6 @@ onBeforeUnmount(() => {
   padding: 1px 6px;
   font-size: 11px;
   color: var(--c-primary-d);
-}
-.lg-foot {
-  height: 44px;
-  border-top: 1px solid var(--c-line-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  color: var(--c-ink-400);
 }
 /* 窄屏改成上下排列 */
 @media (max-width: 1023px) {
