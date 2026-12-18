@@ -1,6 +1,17 @@
 <template>
   <div class="empty-state">
-    <div class="ico" aria-hidden="true">{{ icon }}</div>
+    <div class="ico" aria-hidden="true">
+      <span v-if="icon !== '□'" class="ico-txt">{{ icon }}</span>
+      <svg v-else viewBox="0 0 24 24" fill="none">
+        <path
+          d="M4.5 9.5 12 5l7.5 4.5v6.2a1.8 1.8 0 0 1-.9 1.56l-5.7 3.24a1.8 1.8 0 0 1-1.8 0l-5.7-3.24a1.8 1.8 0 0 1-.9-1.56V9.5Z"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        />
+        <path d="M4.8 9.7 12 13.8l7.2-4.1M12 13.8v6.8" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </div>
     <h4>{{ title }}</h4>
     <p v-if="description">{{ description }}</p>
     <div v-if="actionText || secondaryText" class="acts">
@@ -50,16 +61,27 @@ const emit = defineEmits<{
 }
 
 .ico {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-8);
-  background: var(--c-ink-100);
-  color: var(--c-ink-400);
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--c-primary-100), var(--c-white));
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-1);
+  color: var(--c-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-16);
   margin-bottom: var(--sp-16);
+}
+
+.ico svg {
+  width: 26px;
+  height: 26px;
+}
+
+.ico-txt {
+  font-size: var(--fs-14);
+  font-weight: 600;
 }
 
 h4 {

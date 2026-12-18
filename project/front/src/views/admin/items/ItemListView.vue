@@ -841,18 +841,24 @@ fetchList()
   flex-wrap: wrap;
 }
 .atab {
-  height: 32px;
+  height: 34px;
   padding: 0 15px;
   border: 1px solid var(--c-line);
-  border-radius: 6px;
-  background: #fff;
+  border-radius: var(--r-pill);
+  background: var(--c-white);
   display: flex;
   align-items: center;
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--c-ink2);
   gap: 7px;
   cursor: pointer;
   font-family: inherit;
+  box-shadow: var(--sh-1);
+  transition:
+    background-color var(--dur-fast) var(--dur-ease),
+    border-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease);
 }
 .atab.on {
   background: var(--c-primary);
@@ -896,9 +902,10 @@ fetchList()
   gap: 10px;
 }
 .card {
-  background: #fff;
+  background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: 8px;
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   overflow: hidden;
 }
 

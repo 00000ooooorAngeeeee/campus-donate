@@ -41,48 +41,38 @@
 
         <section class="detail">
           <div class="gallery">
-            <BlurUpImage
-              v-if="galleryImages.length"
-              :src="`/uploads/${galleryImages[activeImage] ?? galleryImages[0]}`"
-              :alt="detail.title"
-              ratio="4 / 3"
-              eager
-            />
-            <div v-else class="main-img" role="img" aria-label="物品照片，暂未上传">
-              图片占位 · 主图 {{ activeImage + 1 }}（4:3）
+            <div class="hero-frame">
+              <BlurUpImage
+                v-if="galleryImages.length"
+                :src="`/uploads/${galleryImages[activeImage] ?? galleryImages[0]}`"
+                :alt="detail.title"
+                ratio="4 / 3"
+                eager
+              />
+              <CategoryArtPlaceholder
+                v-else
+                :category-name="detail.category.name"
+                size="lg"
+                ratio="4 / 3"
+              />
             </div>
 
-            <div class="thumbs">
-              <template v-if="galleryImages.length">
-                <button
-                  v-for="(image, index) in galleryImages"
-                  :key="image"
-                  type="button"
-                  class="thumb"
-                  :class="{ on: activeImage === index }"
-                  :aria-label="`查看第 ${index + 1} 张图片`"
-                  @click="activeImage = index"
-                >
-                  <BlurUpImage
-                    :src="`/uploads/${image}`"
-                    :alt="`${detail.title} 第 ${index + 1} 张`"
-                    ratio="1 / 1"
-                  />
-                </button>
-              </template>
-              <template v-else>
-                <button
-                  v-for="i in GALLERY_SIZE"
-                  :key="i"
-                  type="button"
-                  class="thumb"
-                  :class="{ on: activeImage === i - 1 }"
-                  :aria-label="`查看第 ${i} 张图片`"
-                  @click="activeImage = i - 1"
-                >
-                  {{ i }}
-                </button>
-              </template>
+            <div v-if="galleryImages.length > 1" class="thumbs">
+              <button
+                v-for="(image, index) in galleryImages"
+                :key="image"
+                type="button"
+                class="thumb"
+                :class="{ on: activeImage === index }"
+                :aria-label="`查看第 ${index + 1} 张图片`"
+                @click="activeImage = index"
+              >
+                <BlurUpImage
+                  :src="`/uploads/${image}`"
+                  :alt="`${detail.title} 第 ${index + 1} 张`"
+                  ratio="1 / 1"
+                />
+              </button>
             </div>
           </div>
 
@@ -271,6 +261,7 @@ import ErrorState from '@/components/base/ErrorState.vue'
 import AppTag from '@/components/base/AppTag.vue'
 import AppButton from '@/components/base/AppButton.vue'
 import BlurUpImage from '@/components/base/BlurUpImage.vue'
+import CategoryArtPlaceholder from '@/components/business/CategoryArtPlaceholder.vue'
 import Timeline from '@/components/business/Timeline.vue'
 import { createReservation, fetchItemDetail, unwatchItem, watchItem } from '@/api/items'
 import { useDialogFocus } from '@/composables/useDialogFocus'
@@ -286,8 +277,6 @@ import {
   type ReservationCreated,
 } from '@/types'
 
-// 演示阶段统一 4 张占位图：图片上传接入后换成 item.images 即可
-const GALLERY_SIZE = 4
 // 单次预约上限与后端 reserveSchema 的 20 件保持一致
 const MAX_PER_RESERVE = 20
 
@@ -557,24 +546,18 @@ async function toggleWatch(): Promise<void> {
   align-items: start;
 }
 
-.main-img {
-  aspect-ratio: 4 / 3;
-  border: 1px solid var(--c-line-soft);
-  border-radius: var(--r-8);
-  background: var(--c-bg-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-ink-300);
-  font-size: var(--fs-12);
-  letter-spacing: 1px;
+.hero-frame {
+  border-radius: var(--r-16);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-1);
+  overflow: hidden;
+  background: var(--c-white);
 }
 
 .thumbs {
   display: flex;
   gap: 10px;
-  margin-top: 10px;
-  /* 375 下四张缩略图刚好贴边，允许换行避免挤出横向滚动 */
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 
@@ -583,7 +566,7 @@ async function toggleWatch(): Promise<void> {
   height: 78px;
   padding: 0;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-4);
+  border-radius: 10px;
   background: var(--c-bg-soft);
   color: var(--c-ink-300);
   font-size: var(--fs-12);
@@ -625,9 +608,10 @@ async function toggleWatch(): Promise<void> {
 }
 
 .qbox {
-  background: var(--c-bg-soft);
-  border: 1px solid var(--c-line-soft);
-  border-radius: var(--r-8);
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   padding: var(--sp-16);
   margin-bottom: var(--sp-16);
 }
@@ -723,23 +707,26 @@ async function toggleWatch(): Promise<void> {
 .station {
   display: flex;
   gap: var(--sp-12);
-  padding: var(--sp-12) var(--sp-16);
+  padding: var(--sp-16);
+  background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   margin-bottom: var(--sp-16);
 }
 
 .station-ico {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   flex: none;
-  border-radius: var(--r-8);
+  border-radius: 10px;
   background: var(--c-primary-100);
   color: var(--c-primary-d);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: var(--fs-14);
+  font-weight: 600;
 }
 
 .station-tx b {
@@ -764,10 +751,10 @@ async function toggleWatch(): Promise<void> {
 .stepper {
   display: flex;
   align-items: center;
-  height: 42px;
+  height: 44px;
   flex: none;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: 12px;
   overflow: hidden;
   background: var(--c-white);
 }
@@ -802,7 +789,7 @@ async function toggleWatch(): Promise<void> {
   height: 44px;
   padding: 0 var(--sp-16);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: 12px;
   background: var(--c-white);
   color: var(--c-ink-700);
   font-size: var(--fs-13, 13px);
@@ -812,10 +799,16 @@ async function toggleWatch(): Promise<void> {
   gap: 5px;
   flex: none;
   white-space: nowrap;
+  box-shadow: var(--sh-1);
   transition:
     border-color var(--dur-fast) var(--dur-ease),
-    background var(--dur-fast) var(--dur-ease),
-    color var(--dur-fast) var(--dur-ease);
+    background-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease),
+    transform var(--dur-fast) var(--dur-ease);
+}
+
+.watch-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .watch-btn:hover:not(:disabled) {
@@ -842,10 +835,10 @@ async function toggleWatch(): Promise<void> {
 
 .watch-tip {
   margin-top: var(--sp-12);
-  padding: var(--sp-10, 10px) var(--sp-12);
-  border: 1px solid #f2d4ba;
+  padding: var(--sp-12) var(--sp-16);
+  border: 1px solid rgba(232, 131, 58, 0.28);
   border-radius: var(--r-8);
-  background: #fdf8f3;
+  background: var(--c-accent-s);
   color: var(--c-accent-d);
   font-size: var(--fs-12);
   line-height: 1.6;
@@ -892,7 +885,8 @@ async function toggleWatch(): Promise<void> {
 .card {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   overflow: hidden;
 }
 
@@ -993,11 +987,14 @@ async function toggleWatch(): Promise<void> {
 }
 
 .code-card {
-  width: min(380px, 100%);
-  background: var(--c-white);
-  border-radius: var(--r-12);
+  width: min(392px, 100%);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-16);
   box-shadow: var(--sh-3);
-  padding: var(--sp-24);
+  padding: 28px;
   text-align: center;
   animation: card-pop var(--dur-slow) var(--dur-ease);
 }

@@ -337,9 +337,11 @@ function fmt(d: string): string {
 }
 
 .card {
-  background: #fff;
+  background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: 8px;
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
+  overflow: hidden;
 }
 .card-hd {
   padding: 14px 18px;
@@ -377,7 +379,7 @@ function fmt(d: string): string {
   width: 100%;
   height: 58px;
   border: 2px solid var(--c-line);
-  border-radius: 8px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   padding: 0 18px;
@@ -385,7 +387,17 @@ function fmt(d: string): string {
   font-size: 25px;
   letter-spacing: 6px;
   color: var(--c-ink3);
-  background: #fff;
+  background: var(--c-bg-soft);
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
+}
+.codeinput:focus {
+  outline: none;
+  background: var(--c-white);
+  border-color: var(--c-primary);
+  box-shadow: var(--focus-ring);
 }
 .codeinput.on {
   border-color: var(--c-primary);

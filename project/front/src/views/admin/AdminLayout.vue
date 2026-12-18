@@ -67,11 +67,18 @@ async function onLogout(): Promise<void> {
   --el-color-danger: var(--c-danger);
   --el-color-error: var(--c-danger);
   --el-color-danger-light-8: var(--c-danger-s);
-  --el-border-radius-base: 6px;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-color-lighter: var(--c-line-soft);
   --el-font-size-base: 13px;
 
   display: flex;
   min-height: 100vh;
+}
+
+.admin .el-dialog {
+  border-radius: 16px;
+  box-shadow: var(--sh-3);
 }
 
 .main {
@@ -83,8 +90,13 @@ async function onLogout(): Promise<void> {
 }
 
 .admin-top {
-  height: 58px;
-  background: var(--c-white);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 60px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--c-line-soft);
   display: flex;
   align-items: center;

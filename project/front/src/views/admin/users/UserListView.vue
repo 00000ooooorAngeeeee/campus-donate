@@ -355,7 +355,8 @@ onMounted(() => {
 .card {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   overflow: hidden;
 }
 

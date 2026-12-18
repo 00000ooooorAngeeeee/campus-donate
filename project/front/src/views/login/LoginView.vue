@@ -1,38 +1,104 @@
 <template>
   <main id="main-content" class="login-page">
     <div class="login">
-      <!-- 左侧品牌区（原型 01：主标题 + 三条卖点 + 插画占位） -->
+      <!-- 左侧品牌展示区：钱塘深绿渐变 + 液态玻璃卖点卡 -->
       <div class="lg-left">
-        <div class="brand">
-          <span class="logo">流</span>
-          <span>钱塘流物 · 校园旧物捐赠</span>
-        </div>
-        <h1>把用不上的东西，<br />交到下一位同学手里</h1>
-        <p class="slogan">本校毕业季闲置物品捐赠与领取平台</p>
+        <svg class="lg-wave" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 150 C140 80, 320 200, 600 105 L600 220 L0 220 Z" />
+          <path
+            class="lg-wave-2"
+            d="M0 185 C180 120, 400 215, 600 148 L600 220 L0 220 Z"
+          />
+        </svg>
 
-        <div class="feat">
-          <span class="no">1</span>
-          <div><b>六项填完就能捐</b><span>不填一堆字段，照片会自动压缩</span></div>
-        </div>
-        <div class="feat">
-          <span class="no">2</span>
-          <div><b>每件物品都有流转履历</b><span>谁捐的、何时入库、被谁领走，全程可查</span></div>
-        </div>
-        <div class="feat">
-          <span class="no">3</span>
-          <div><b>减碳量看得见</b><span>你的每次捐赠都会被折算成 CO₂e 减排</span></div>
-        </div>
+        <div class="lg-left-inner">
+          <div class="brand">
+            <span class="logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 10.5c2.2-3.2 5.4-4.5 9.2-3.8 1.9.35 3.4 1.3 4.8 2.8M19 13.5c-2.2 3.2-5.4 4.5-9.2 3.8-1.9-.35-3.4-1.3-4.8-2.8"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M16.5 6.8 19.3 9.7l-3.6.3M7.5 17.2 4.7 14.3l3.6-.3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span>钱塘流物 · 校园旧物捐赠</span>
+          </div>
+          <h1>把用不上的东西，<br />交到下一位同学手里</h1>
+          <p class="slogan">浙江工商大学校园闲置物品公益流转平台</p>
 
-        <div class="lg-art">
-          <div class="ph"><span>插画占位 · 毕业季 · 旧物传递</span></div>
+          <div class="feat-list">
+            <div class="feat">
+              <span class="feat-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5v-9Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                  <path
+                    d="M7 9.5h6M10 6.5v6"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <div><b>六项填完就能捐</b><span>极简登记流程，照片前端自动压缩上传</span></div>
+            </div>
+            <div class="feat">
+              <span class="feat-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M4 6.5h9.5m0 0L11 4m2.5 2.5L11 9M16 13.5H6.5m0 0L9 11m-2.5 2.5L9 16"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <div><b>每件物品都有流转履历</b><span>谁捐的、何时入库、被谁领走，全程可查</span></div>
+            </div>
+            <div class="feat">
+              <span class="feat-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M15.5 4.5c-6.2.4-10.3 4-10.7 10.7 6.7-.4 10.3-4.4 10.7-10.7Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M5 15c2.5-2.5 4.6-4.3 7.5-6"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <div><b>缺货收藏 · 减碳可见</b><span>预约释放即时提醒，捐赠折算 CO₂e 减排</span></div>
+            </div>
+          </div>
+
+          <p class="lg-station-note">钱江湾 · 金沙港双驿站 · 零交易纯公益 · 凭 8 位码线下核销</p>
         </div>
       </div>
 
-      <!-- 右侧表单区 -->
+      <!-- 右侧登录卡片区 -->
       <div class="lg-right">
-        <form class="lg-form" novalidate @submit.prevent="submit">
-          <h2>登录</h2>
-          <p class="lead-t">使用学号登录，管理员请使用后台账号</p>
+        <div class="lg-card">
+          <form class="lg-form" novalidate @submit.prevent="submit">
+            <h2>欢迎回来</h2>
+            <p class="lead-t">使用学号登录，管理员请使用后台账号</p>
 
           <div class="field">
             <label class="label" for="studentNo">学号 / 管理员账号</label>
@@ -106,21 +172,22 @@
 
         <!-- 演示账号卡：仅开发环境显示（原型 01 交互说明第 4 条） -->
         <div v-if="isDev" class="demo">
-          <b>演示账号</b>
+          <b>快速填入演示账号</b>
           <button type="button" class="demo-row" @click="fill('admin', 'admin123')">
-            管理员&nbsp;<code>admin</code> / <code>admin123</code>
+            <span>管理员</span><code>admin / admin123</code>
           </button>
           <button type="button" class="demo-row" @click="fill('2022010101', '123456')">
-            学生&nbsp;&nbsp;<code>2022010101</code> / <code>123456</code>
+            <span>学生（有收藏与通知）</span><code>2022010101 / 123456</code>
           </button>
           <button type="button" class="demo-row" @click="fill('2023010202', '123456')">
-            学生（无记录）<code>2023010202</code> / <code>123456</code>
+            <span>学生（无历史记录）</span><code>2023010202 / 123456</code>
           </button>
+        </div>
         </div>
       </div>
     </div>
 
-    <div class="lg-foot">《Web前端开发技术与UI设计》期末大作业 · 第三小组 · 2026</div>
+    <div class="lg-foot">《Web前端开发技术与UI设计》期末大作业 · 第三小组 · 钱塘流物</div>
   </main>
 </template>
 
@@ -253,107 +320,134 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 本页为用户端手写 CSS（技术约束：用户端不用组件库）；
-   颜色与原型 proto.css 保持一致，B 的 tokens.css 落地后统一为变量 */
 .login-page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--c-bg);
 }
 .login {
   flex: 1;
   display: flex;
-  min-height: 660px;
+  min-height: 680px;
 }
 .lg-left {
-  width: 600px;
+  position: relative;
+  width: 560px;
   flex: none;
-  background: #f4f8f4;
-  padding: 0 64px;
+  overflow: hidden;
+  background:
+    radial-gradient(640px 420px at 18% 12%, rgba(91, 153, 119, 0.34), transparent 65%),
+    linear-gradient(155deg, #163b28 0%, #21593a 52%, #2b6f49 100%);
+  color: #fff;
+  padding: 48px 56px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border-right: 1px solid #edede8;
+}
+.lg-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 200px;
+  fill: rgba(255, 255, 255, 0.055);
+  pointer-events: none;
+}
+.lg-wave-2 {
+  fill: rgba(255, 255, 255, 0.045);
+}
+.lg-left-inner {
+  position: relative;
+  z-index: 1;
 }
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 16px;
+  gap: 10px;
+  font-size: 15px;
   font-weight: 600;
-  margin-bottom: 44px;
+  margin-bottom: 36px;
+  color: rgba(255, 255, 255, 0.94);
 }
 .logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--c-primary);
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
+}
+.logo svg {
+  width: 19px;
+  height: 19px;
 }
 .lg-left h1 {
-  /* 1280 下保持 27px，窄屏自动降到 22px，避免标题把左栏撑破 */
-  font-size: clamp(22px, 1.2vw + 12px, 27px);
-  line-height: 1.45;
-  font-weight: 600;
-  margin: 0 0 12px;
-  letter-spacing: 0.3px;
-  color: #2e2e2c;
+  font-size: clamp(24px, 1.4vw + 14px, 31px);
+  line-height: 1.38;
+  font-weight: 700;
+  margin: 0 0 10px;
+  letter-spacing: -0.02em;
+  color: #fff;
 }
 .slogan {
-  color: var(--c-ink-600);
-  font-size: 13.5px;
-  margin: 0 0 30px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+.feat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .feat {
   display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 12px;
   align-items: flex-start;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
-.feat .no {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #edf5ef;
-  color: #26663f;
-  font-size: 10.5px;
+.feat-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #e4f7ea;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
   margin-top: 1px;
-  font-weight: 600;
+}
+.feat-ico svg {
+  width: 16px;
+  height: 16px;
 }
 .feat b {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  margin-bottom: 1px;
+  color: #fff;
+  margin-bottom: 2px;
 }
 .feat span {
   font-size: 12px;
-  color: var(--c-ink-400);
+  color: rgba(255, 255, 255, 0.8);
 }
-.lg-art {
-  margin-top: 26px;
-}
-.ph {
-  height: 150px;
-  border-radius: 8px;
-  border: 1px solid #e3e3dc;
-  background: #f1f1ec;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-ink-400);
-  font-size: 11px;
-  letter-spacing: 1px;
+.lg-station-note {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
 }
 .lg-right {
   flex: 1;
@@ -361,58 +455,72 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  padding: 40px 24px;
+}
+.lg-card {
+  width: min(416px, 100%);
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: 22px;
+  box-shadow: var(--sh-2);
+  padding: 36px 34px 28px;
 }
 .lg-form {
-  width: 344px;
+  width: 100%;
 }
 .lg-form h2 {
   margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-ink-900);
 }
 .lead-t {
   color: var(--c-ink-400);
-  font-size: 12.5px;
-  margin: 0 0 30px;
+  font-size: 13px;
+  margin: 0 0 26px;
 }
 .field {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 .label {
   display: block;
   margin-bottom: 6px;
   font-size: 12.5px;
-  color: var(--c-ink-600);
+  font-weight: 500;
+  color: var(--c-ink-700);
 }
 .input {
   width: 100%;
-  height: 38px;
-  padding: 0 11px;
-  border: 1px solid #dbdbd4;
-  border-radius: 6px;
-  background: #fff;
-  color: #2e2e2c;
-  font-size: 13px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: var(--c-bg-soft);
+  color: var(--c-ink-900);
+  font-size: 14px;
   font-family: inherit;
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
 }
 .input:focus {
+  outline: none;
+  background: var(--c-white);
   border-color: var(--c-primary);
-}
-
-.input:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
 }
 .input.err-b {
-  border-color: #c0392b;
+  border-color: var(--c-danger);
+  background: var(--c-white);
 }
 .pwd-wrap {
   position: relative;
 }
 .eye {
   position: absolute;
-  right: 8px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
   border: none;
@@ -420,12 +528,17 @@ onBeforeUnmount(() => {
   color: var(--c-ink-400);
   font-size: 12px;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.eye:hover {
+  color: var(--c-primary);
+  background: var(--c-primary-s);
 }
 .err {
-  margin-top: 5px;
-  font-size: 11.5px;
-  color: #c0392b;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--c-danger);
 }
 .forgot {
   display: flex;
@@ -433,74 +546,96 @@ onBeforeUnmount(() => {
   align-items: center;
   font-size: 12px;
   color: var(--c-ink-400);
-  margin: -4px 0 22px;
+  margin: -2px 0 22px;
 }
 .btn-login {
   width: 100%;
-  height: 40px;
+  height: 44px;
   border: none;
-  border-radius: 6px;
-  background: var(--c-primary);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #338655 0%, #266c44 100%);
   color: #fff;
   font-size: 14px;
+  font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 8px rgba(34, 94, 59, 0.24);
+  transition:
+    transform var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease),
+    filter var(--dur-fast) var(--dur-ease);
 }
 .btn-login:hover:not(:disabled) {
-  background: var(--c-primary-d);
+  filter: brightness(0.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 16px rgba(34, 94, 59, 0.28);
+}
+.btn-login:active:not(:disabled) {
+  transform: scale(0.985);
 }
 .btn-login:disabled {
-  background: #f4f4ef;
+  background: var(--c-ink-100);
   color: var(--c-ink-300);
+  box-shadow: none;
   cursor: not-allowed;
 }
 .demo {
-  width: 344px;
-  margin-top: 26px;
-  background: #fafaf6;
-  border: 1px solid #edede8;
-  border-radius: 6px;
+  width: 100%;
+  margin-top: 22px;
+  background: var(--c-bg-soft);
+  border: 1px solid var(--c-line-soft);
+  border-radius: 14px;
   padding: 12px 14px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-ink-600);
-  line-height: 1.9;
 }
 .demo b {
-  color: #2e2e2c;
+  display: block;
+  color: var(--c-ink-800);
   font-weight: 600;
+  margin-bottom: 8px;
 }
 .demo-row {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  text-align: left;
   border: none;
-  background: none;
+  background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  padding: 0;
+  padding: 5px 6px;
+  border-radius: 8px;
+  transition: background-color var(--dur-fast) var(--dur-ease);
 }
 .demo-row:hover {
-  color: #2e2e2c;
+  color: var(--c-ink-900);
+  background: var(--c-white);
 }
 .demo code {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  background: #fff;
-  border: 1px solid #edede8;
-  border-radius: 3px;
-  padding: 0 4px;
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  padding: 1px 6px;
   font-size: 11px;
+  color: var(--c-primary-d);
 }
 .lg-foot {
   height: 44px;
-  border-top: 1px solid #edede8;
+  border-top: 1px solid var(--c-line-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-ink-400);
 }
-/* 窄屏改成上下排列：品牌信息全部保留，表单在下方完整显示 */
+/* 窄屏改成上下排列 */
 @media (max-width: 1023px) {
   .login {
     flex-direction: column;
@@ -508,22 +643,19 @@ onBeforeUnmount(() => {
   }
   .lg-left {
     width: 100%;
-    padding: var(--sp-32) var(--sp-24);
-    border-right: none;
-    border-bottom: 1px solid #edede8;
+    padding: 32px 24px;
   }
   .brand {
-    margin-bottom: var(--sp-24);
+    margin-bottom: 20px;
   }
   .slogan {
-    margin-bottom: var(--sp-24);
+    margin-bottom: 20px;
   }
   .lg-right {
-    padding: var(--sp-32) var(--sp-16);
+    padding: 28px 16px 36px;
   }
-  .lg-form,
-  .demo {
-    width: min(344px, 100%);
+  .lg-card {
+    padding: 26px 20px 22px;
   }
 }
 </style>

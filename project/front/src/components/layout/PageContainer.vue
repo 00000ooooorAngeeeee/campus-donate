@@ -32,7 +32,7 @@ withDefaults(defineProps<Props>(), {
 .page-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: var(--sp-24) var(--sp-32) var(--sp-48);
+  padding: var(--sp-24) var(--sp-32) var(--sp-64);
 }
 
 .page-head {

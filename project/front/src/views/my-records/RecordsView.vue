@@ -158,7 +158,7 @@
                 alt="物品照片"
                 ratio="1 / 1"
               />
-              <span v-else role="img" aria-label="物品照片，暂未上传">图片</span>
+              <CategoryArtPlaceholder v-else size="sm" ratio="1 / 1" />
             </div>
 
             <div class="info">
@@ -257,7 +257,7 @@
       :empty="watches.length === 0"
       @retry="refresh"
     >
-      <ul class="list" aria-label="我的收藏">
+      <ul class="panel" aria-label="我的收藏">
         <li v-for="w in watches" :key="w.itemId" class="rec">
           <div class="rec-row">
             <div class="thumb">
@@ -267,7 +267,7 @@
                 :alt="w.title"
                 ratio="1 / 1"
               />
-              <span v-else>暂无图</span>
+              <CategoryArtPlaceholder v-else :category-name="w.categoryName" size="sm" ratio="1 / 1" />
             </div>
 
             <div class="info">
@@ -354,6 +354,7 @@ import EmptyState from '@/components/base/EmptyState.vue'
 import AppButton from '@/components/base/AppButton.vue'
 import AppTag from '@/components/base/AppTag.vue'
 import BlurUpImage from '@/components/base/BlurUpImage.vue'
+import CategoryArtPlaceholder from '@/components/business/CategoryArtPlaceholder.vue'
 import Timeline from '@/components/business/Timeline.vue'
 import { fetchItemDetail, unwatchItem } from '@/api/items'
 import {
@@ -741,40 +742,53 @@ async function removeWatch(itemId: number): Promise<void> {
 
 <style scoped>
 .tabs {
-  display: flex;
-  gap: var(--sp-32);
-  margin-bottom: var(--sp-16);
-  border-bottom: 1px solid var(--c-line-soft);
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: var(--sp-24);
+  background: var(--c-ink-100);
+  border-radius: 14px;
+  flex-wrap: wrap;
 }
 
 .tab {
   position: relative;
-  height: 44px;
-  padding: 0;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
   color: var(--c-ink-600);
-  font-size: var(--fs-14);
+  font-size: var(--fs-13, 13.5px);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
+}
+
+.tab:hover {
+  color: var(--c-ink-900);
 }
 
 .tab.on {
-  color: var(--c-ink-800);
+  background: var(--c-white);
+  color: var(--c-ink-900);
   font-weight: 600;
-}
-
-.tab.on::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--c-primary);
+  box-shadow: var(--sh-1);
 }
 
 .cnt {
-  margin-left: var(--sp-4);
-  color: var(--c-ink-300);
-  font-size: var(--fs-12);
-  font-weight: 400;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 28, 22, 0.06);
+  color: var(--c-ink-500);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.tab.on .cnt {
+  background: var(--c-primary-s);
+  color: var(--c-primary-d);
 }
 
 /* ---------------- 我捐的 ---------------- */
@@ -782,8 +796,10 @@ async function removeWatch(itemId: number): Promise<void> {
 .panel {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   padding: 0 var(--sp-16);
+  overflow: hidden;
 }
 
 .rec {
@@ -837,7 +853,7 @@ async function removeWatch(itemId: number): Promise<void> {
   height: 86px;
   flex: none;
   border: 1px solid var(--c-line-soft);
-  border-radius: var(--r-4);
+  border-radius: 10px;
   background: var(--c-bg-soft);
   display: flex;
   align-items: center;
@@ -963,8 +979,14 @@ async function removeWatch(itemId: number): Promise<void> {
   list-style: none;
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   overflow: hidden;
+  transition: box-shadow var(--dur-base) var(--dur-ease);
+}
+
+.res-card:hover {
+  box-shadow: var(--sh-2);
 }
 
 .res-hd {
@@ -1182,8 +1204,11 @@ async function removeWatch(itemId: number): Promise<void> {
 .dialog {
   width: min(380px, 100%);
   padding: var(--sp-24);
-  background: var(--c-white);
-  border-radius: var(--r-12);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-16);
   box-shadow: var(--sh-3);
 }
 
@@ -1229,6 +1254,10 @@ async function removeWatch(itemId: number): Promise<void> {
 }
 
 @media (max-width: 600px) {
+  .tab {
+    min-height: 40px;
+  }
+
   /* 375 下缩略图占了大半行，右侧操作区改为整行放在信息下方 */
   .right {
     padding-left: 0;

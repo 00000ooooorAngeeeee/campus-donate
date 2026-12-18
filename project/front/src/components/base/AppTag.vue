@@ -21,20 +21,21 @@ withDefaults(defineProps<Props>(), {
 .app-tag {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--r-4);
+  border-radius: var(--r-pill);
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }
 
 .sz-sm {
-  height: 18px;
-  padding: 0 var(--sp-4);
-  font-size: var(--fs-12);
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
 }
 
 .sz-md {
-  height: 22px;
-  padding: 0 var(--sp-8);
+  height: 24px;
+  padding: 0 10px;
   font-size: var(--fs-12);
 }
 

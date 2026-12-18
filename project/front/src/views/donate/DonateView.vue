@@ -703,13 +703,15 @@ async function submit(): Promise<void> {
 .fcard {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
-  padding: var(--sp-24);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
+  padding: 28px;
 }
 
 .fcard h1 {
-  font-size: var(--fs-20);
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin-bottom: var(--sp-4);
 }
 
@@ -745,25 +747,29 @@ async function submit(): Promise<void> {
 .textarea {
   width: 100%;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
-  background: var(--c-white);
-  color: var(--c-ink-800);
+  border-radius: 10px;
+  background: var(--c-bg-soft);
+  color: var(--c-ink-900);
   font-size: var(--fs-14);
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
 }
 
 .input {
-  height: 38px;
-  padding: 0 var(--sp-12);
+  height: 42px;
+  padding: 0 14px;
 }
 
 .select {
-  height: 38px;
-  padding: 0 var(--sp-8);
+  height: 42px;
+  padding: 0 10px;
 }
 
 .textarea {
-  height: 96px;
-  padding: var(--sp-8) var(--sp-12) var(--sp-24);
+  height: 104px;
+  padding: 10px 14px var(--sp-24);
   resize: vertical;
   line-height: 1.7;
 }
@@ -771,7 +777,10 @@ async function submit(): Promise<void> {
 .input:focus,
 .select:focus,
 .textarea:focus {
+  outline: none;
+  background: var(--c-white);
   border-color: var(--c-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .input.is-err,
@@ -1007,8 +1016,9 @@ async function submit(): Promise<void> {
 .sidecard {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
-  padding: var(--sp-16);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
+  padding: 18px;
   margin-bottom: var(--sp-16);
 }
 

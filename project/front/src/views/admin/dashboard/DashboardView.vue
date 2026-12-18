@@ -464,9 +464,10 @@ async function offline(row: StaleItem): Promise<void> {
 
 .kpi {
   background: var(--c-white);
-  border: 1px solid var(--c-line-soft);
-  border-radius: var(--r-8);
-  padding: 15px 18px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
+  padding: 16px 18px;
   min-width: 0;
 }
 
@@ -567,8 +568,9 @@ async function offline(row: StaleItem): Promise<void> {
 /* ---------- 卡片 ---------- */
 .card {
   background: var(--c-white);
-  border: 1px solid var(--c-line-soft);
-  border-radius: var(--r-8);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
   display: flex;
   flex-direction: column;
   min-width: 0;

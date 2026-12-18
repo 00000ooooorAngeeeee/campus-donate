@@ -3,7 +3,23 @@
     <a class="skip-link" href="#main-content">跳到主内容</a>
     <div class="inner">
       <RouterLink to="/discover" class="brand">
-        <span class="logo">流</span>
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M5 10.5c2.2-3.2 5.4-4.5 9.2-3.8 1.9.35 3.4 1.3 4.8 2.8M19 13.5c-2.2 3.2-5.4 4.5-9.2 3.8-1.9-.35-3.4-1.3-4.8-2.8"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <path
+              d="M16.5 6.8 19.3 9.7l-3.6.3M7.5 17.2 4.7 14.3l3.6-.3"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
         <span class="brand-name">钱塘流物 · 校园旧物捐赠</span>
       </RouterLink>
 
@@ -225,9 +241,16 @@ async function onLogout(): Promise<void> {
 
 <style scoped>
 .site-header {
-  position: relative;
-  background: var(--c-white);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--c-line-soft);
+  box-shadow:
+    0 1px 0 var(--c-line-soft),
+    0 4px 18px rgba(16, 26, 20, 0.035);
 }
 
 /* 键盘用户第一个 Tab 就能跳过导航，直达主内容 */
@@ -252,20 +275,21 @@ async function onLogout(): Promise<void> {
 .inner {
   max-width: 1280px;
   margin: 0 auto;
-  height: 58px;
+  height: 62px;
   padding: 0 var(--sp-32);
   display: flex;
   align-items: center;
-  gap: var(--sp-32);
+  gap: var(--sp-24);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--sp-8);
-  color: var(--c-ink-800);
+  gap: 10px;
+  color: var(--c-ink-900);
   font-size: var(--fs-14);
   font-weight: 600;
+  letter-spacing: -0.01em;
   flex: none;
 }
 
@@ -274,40 +298,52 @@ async function onLogout(): Promise<void> {
 }
 
 .logo {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--r-8);
-  background: var(--c-primary);
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #358957 0%, #23613d 100%);
   color: var(--c-white);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-12);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(34, 94, 59, 0.24);
+}
+.logo svg {
+  width: 17px;
+  height: 17px;
 }
 
 .nav {
   display: flex;
   align-items: center;
-  gap: var(--sp-24);
+  gap: var(--sp-4);
 }
 
 .nav-link {
   color: var(--c-ink-600);
   font-size: var(--fs-14);
-  padding: var(--sp-4) 0;
-  border-bottom: 2px solid transparent;
-  transition: color var(--dur-fast) var(--dur-ease);
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  transition:
+    color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease);
 }
 
 .nav-link:hover {
-  color: var(--c-ink-800);
+  color: var(--c-ink-900);
+  background: rgba(18, 28, 22, 0.045);
   text-decoration: none;
 }
 
 .nav-link.on {
-  color: var(--c-primary);
+  color: var(--c-primary-d);
+  background: var(--c-primary-s);
   font-weight: 600;
-  border-bottom-color: var(--c-primary);
 }
 
 .userbox {
@@ -342,17 +378,23 @@ async function onLogout(): Promise<void> {
 }
 
 .login {
-  height: 30px;
+  height: 32px;
   padding: 0 var(--sp-16);
-  border: 1px solid var(--c-primary);
-  border-radius: var(--r-8);
-  color: var(--c-primary);
+  border: 1px solid rgba(47, 125, 79, 0.35);
+  border-radius: var(--r-pill);
+  background: var(--c-white);
+  color: var(--c-primary-d);
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
+  transition:
+    background-color var(--dur-fast) var(--dur-ease),
+    border-color var(--dur-fast) var(--dur-ease);
 }
 
 .login:hover {
   background: var(--c-primary-s);
+  border-color: var(--c-primary);
   text-decoration: none;
 }
 
@@ -364,47 +406,51 @@ async function onLogout(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 var(--sp-10, 10px);
+  height: 30px;
+  padding: 0 12px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
-  background: var(--c-bg-soft);
+  background: rgba(255, 255, 255, 0.82);
   color: var(--c-ink-700);
   font-size: var(--fs-12);
+  font-weight: 500;
   cursor: pointer;
   transition:
     border-color var(--dur-fast) var(--dur-ease),
-    background var(--dur-fast) var(--dur-ease);
+    background-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease);
 }
 
 .notify-btn:hover {
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+  border-color: rgba(47, 125, 79, 0.4);
+  color: var(--c-primary-d);
   background: var(--c-primary-s);
 }
 
 .notify-badge {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: var(--c-white);
   font-size: 11px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 17px;
   text-align: center;
 }
 
 .notify-pop {
   position: absolute;
   right: 0;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   z-index: 40;
-  width: min(340px, 90vw);
-  background: var(--c-white);
+  width: min(360px, 92vw);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
+  border-radius: var(--r-12);
   box-shadow: var(--sh-3);
   overflow: hidden;
 }
@@ -524,6 +570,18 @@ async function onLogout(): Promise<void> {
     order: 3;
     width: 100%;
     gap: var(--sp-16);
+  }
+}
+
+@media (max-width: 767px) {
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .notify-btn {
+    min-height: 36px;
   }
 }
 

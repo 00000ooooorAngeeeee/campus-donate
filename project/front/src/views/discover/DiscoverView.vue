@@ -7,7 +7,7 @@
     <AsyncState :loading="initialLoading" :error="initialError" @retry="refresh">
       <template #skeleton>
         <div class="sk-page" aria-hidden="true">
-          <div class="sk-banner" />
+          <div class="sk-masthead" />
           <div class="sk-filters" />
           <div class="sk-rhead" />
           <div class="sk-grid">
@@ -16,27 +16,20 @@
         </div>
       </template>
 
-      <!-- 运营位：数据取自列表接口的聚合字段，不是写死文案（倒计时除外） -->
-      <section class="banner">
-        <div>
-          <h2>毕业季 · 让闲置继续发光</h2>
-          <p>
-            本学期已流转 <b>{{ summary ? summary.circulatedPieces : '—' }}</b> 件物品，累计减少
-            <b>{{ summary ? summary.co2SavedKg : '—' }}</b> kg 碳排放
-            <span class="cd"
-              >距离毕业还有 <b>{{ DAYS_TO_GRADUATION }}</b> 天</span
-            >
+      <!-- 编辑风刊头：把空间让给物品本身，只留一句话实时流转数据与一个主操作 -->
+      <header class="masthead">
+        <div class="masthead-main">
+          <p class="masthead-eyebrow">浙江工商大学 · 钱江湾 &amp; 金沙港双驿站</p>
+          <h1>钱塘流物 · 校园闲置流转</h1>
+          <p class="masthead-meta">
+            本学期已流转 <b>{{ summary ? summary.circulatedPieces : '—' }}</b> 件物品 · 累计减碳约
+            <b>{{ summary ? summary.co2SavedKg : '—' }}</b> kg
           </p>
         </div>
-        <!-- 运营位插画用内联 SVG：矢量不糊、体积远小于位图，也不需要额外的图片请求 -->
-        <svg class="banner-art" viewBox="0 0 180 120" aria-hidden="true">
-          <circle class="art-sun" cx="142" cy="28" r="16" />
-          <rect class="art-book b1" x="18" y="82" width="124" height="14" rx="5" />
-          <rect class="art-book b2" x="30" y="64" width="100" height="14" rx="5" />
-          <rect class="art-book b3" x="44" y="46" width="72" height="14" rx="5" />
-          <path class="art-leaf" d="M116 92c18-6 32-18 40-36-18 2-34 14-40 36z" />
-        </svg>
-      </section>
+        <RouterLink to="/donate" class="hero-cta">
+          发布闲置 <span aria-hidden="true">→</span>
+        </RouterLink>
+      </header>
 
       <section class="filters" aria-label="筛选条件">
         <div class="frow">
@@ -95,6 +88,15 @@
           </label>
 
           <form class="search" role="search" @submit.prevent="submitSearch">
+            <svg class="search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+              <path
+                d="m13.2 13.2 3.3 3.3"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
             <input
               v-model="searchText"
               type="search"
@@ -102,7 +104,7 @@
               aria-label="搜索物品名称或描述"
               maxlength="40"
             />
-            <button type="submit" aria-label="搜索">→</button>
+            <button type="submit" aria-label="搜索">搜索</button>
           </form>
         </div>
       </section>
@@ -197,8 +199,6 @@ import { useDictStore } from '@/stores/dict'
 import { BizError, type Condition, type DiscoverItem, type DiscoverSort } from '@/types'
 
 const PAGE_SIZE = 12
-// 离校倒计时先读常量；接配置接口时只改这一处
-const DAYS_TO_GRADUATION = 12
 
 const CONDITION_OPTIONS: { value: Condition; label: string }[] = [
   { value: 'NEW', label: '全新' },
@@ -375,81 +375,81 @@ async function loadMore(): Promise<void> {
 </script>
 
 <style scoped>
-.banner {
-  background: var(--c-primary-100);
-  border-radius: var(--r-8);
-  padding: var(--sp-24) var(--sp-32);
-  margin-bottom: var(--sp-16);
+.masthead {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-24);
+  padding: 6px 0 20px;
+  margin-bottom: var(--sp-16);
+  border-bottom: 1px solid var(--c-line-soft);
 }
 
-.banner-art {
-  width: 180px;
-  height: 120px;
-  flex: none;
+.masthead-eyebrow {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-primary-d);
+  margin-bottom: 6px;
 }
 
-.art-sun {
-  fill: var(--c-primary-300);
+.masthead h1 {
+  font-size: clamp(22px, 1.5vw + 12px, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--c-ink-900);
+  margin-bottom: 8px;
 }
 
-.art-book {
-  fill: var(--c-primary-200);
+.masthead-meta {
+  font-size: 13px;
+  color: var(--c-ink-500);
 }
 
-.art-book.b2 {
-  fill: var(--c-primary-300);
-}
-
-.art-book.b3 {
-  fill: var(--c-primary-s);
-}
-
-.art-leaf {
-  fill: var(--c-accent-s);
-}
-
-.banner h2 {
-  /* 1280 下 20px，窄屏最低 16px；标题不换行撑破运营位 */
-  font-size: clamp(16px, 1.2vw + 8px, 20px);
+.masthead-meta b {
+  color: var(--c-ink-900);
   font-weight: 600;
-  letter-spacing: 0.3px;
-  margin-bottom: var(--sp-8);
-}
-
-.banner p {
-  color: var(--c-ink-600);
-  font-size: var(--fs-12);
-}
-
-.banner b {
-  color: var(--c-ink-800);
-  font-size: var(--fs-14);
   font-variant-numeric: tabular-nums;
 }
 
-.cd {
+.hero-cta {
   display: inline-flex;
-  align-items: baseline;
-  gap: var(--sp-4);
-  margin-left: var(--sp-12);
-  color: var(--c-accent-d);
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #338655 0%, #276e45 100%);
+  color: var(--c-white);
+  font-size: 13.5px;
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 8px rgba(34, 94, 59, 0.24);
+  transition:
+    transform var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
 }
 
-.cd b {
-  color: var(--c-accent-d);
-  font-size: var(--fs-16);
+.hero-cta:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 16px rgba(34, 94, 59, 0.28);
+  text-decoration: none;
+}
+
+.hero-cta:active {
+  transform: scale(0.98);
 }
 
 .filters {
   background: var(--c-white);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-8);
-  padding: var(--sp-12) var(--sp-16);
+  border-radius: var(--r-12);
+  box-shadow: var(--sh-1);
+  padding: 16px 20px;
 }
 
 .frow {
@@ -462,14 +462,15 @@ async function loadMore(): Promise<void> {
 .frow + .frow {
   margin-top: var(--sp-12);
   padding-top: var(--sp-12);
-  border-top: 1px dashed var(--c-line-soft);
+  border-top: 1px solid var(--c-line-soft);
 }
 
 .k {
-  width: 40px;
+  width: 38px;
   flex: none;
   color: var(--c-ink-400);
   font-size: var(--fs-12);
+  font-weight: 500;
 }
 
 .k-inline {
@@ -478,13 +479,14 @@ async function loadMore(): Promise<void> {
 }
 
 .chip {
-  height: 26px;
-  padding: 0 var(--sp-12);
+  height: 30px;
+  padding: 0 13px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
   background: var(--c-white);
   color: var(--c-ink-600);
   font-size: var(--fs-12);
+  font-weight: 500;
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--dur-ease),
@@ -493,15 +495,16 @@ async function loadMore(): Promise<void> {
 }
 
 .chip:hover {
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+  border-color: rgba(47, 125, 79, 0.45);
+  color: var(--c-primary-d);
+  background: var(--c-bg-soft);
 }
 
 .chip.on {
   background: var(--c-primary);
   border-color: var(--c-primary);
   color: var(--c-white);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* 多选成色用浅底，避免和"品类单选"的实心选中混淆 */
@@ -512,18 +515,22 @@ async function loadMore(): Promise<void> {
 }
 
 .select {
-  height: 30px;
-  min-width: 190px;
-  padding: 0 var(--sp-8);
+  height: 34px;
+  min-width: 196px;
+  padding: 0 var(--sp-12);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-4);
-  background: var(--c-white);
-  color: var(--c-ink-600);
+  border-radius: 10px;
+  background: var(--c-bg-soft);
+  color: var(--c-ink-800);
   font-size: var(--fs-12);
+  font-weight: 500;
 }
 
 .select:focus {
+  outline: none;
+  background: var(--c-white);
   border-color: var(--c-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .switch {
@@ -531,8 +538,9 @@ async function loadMore(): Promise<void> {
   align-items: center;
   gap: var(--sp-8);
   margin-left: var(--sp-8);
-  color: var(--c-ink-600);
+  color: var(--c-ink-700);
   font-size: var(--fs-12);
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
 }
@@ -545,10 +553,10 @@ async function loadMore(): Promise<void> {
 }
 
 .track {
-  width: 30px;
-  height: 17px;
+  width: 36px;
+  height: 20px;
   border-radius: var(--r-pill);
-  background: var(--c-line);
+  background: var(--c-ink-200);
   display: inline-flex;
   align-items: center;
   padding: 2px;
@@ -556,10 +564,11 @@ async function loadMore(): Promise<void> {
 }
 
 .thumb {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   border-radius: var(--r-pill);
   background: var(--c-white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
   transition: transform var(--dur-fast) var(--dur-ease);
 }
 
@@ -568,7 +577,7 @@ async function loadMore(): Promise<void> {
 }
 
 .switch input:checked + .track .thumb {
-  transform: translateX(13px);
+  transform: translateX(16px);
 }
 
 .switch input:focus-visible + .track {
@@ -580,17 +589,30 @@ async function loadMore(): Promise<void> {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  height: 30px;
-  padding: 0 var(--sp-4) 0 var(--sp-12);
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 12px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
-  background: var(--c-white);
-  width: 280px;
+  background: var(--c-bg-soft);
+  width: 288px;
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background-color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
 }
 
 .search:focus-within {
+  background: var(--c-white);
   border-color: var(--c-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.search-ico {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--c-ink-400);
 }
 
 .search input {
@@ -599,7 +621,11 @@ async function loadMore(): Promise<void> {
   border: none;
   background: transparent;
   font-size: var(--fs-12);
-  color: var(--c-ink-800);
+  color: var(--c-ink-900);
+}
+
+.search input:focus {
+  outline: none;
 }
 
 .search input::placeholder {
@@ -607,24 +633,30 @@ async function loadMore(): Promise<void> {
 }
 
 .search button {
-  width: 24px;
-  height: 24px;
+  height: 28px;
+  padding: 0 12px;
   flex: none;
   border-radius: var(--r-pill);
-  background: var(--c-primary);
-  color: var(--c-white);
+  background: var(--c-ink-100);
+  color: var(--c-ink-800);
   font-size: var(--fs-12);
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color var(--dur-fast) var(--dur-ease);
+}
+
+.search button:hover {
+  background: var(--c-ink-200);
 }
 
 .rhead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-16);
-  margin: var(--sp-24) 0 var(--sp-12);
+  margin: var(--sp-24) 0 var(--sp-16);
 }
 
 .cnt {
@@ -633,31 +665,42 @@ async function loadMore(): Promise<void> {
 }
 
 .cnt b {
-  color: var(--c-ink-800);
+  color: var(--c-ink-900);
   font-size: var(--fs-16);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .sorts {
-  display: flex;
-  gap: var(--sp-16);
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--c-ink-100);
+  gap: 2px;
   flex-wrap: wrap;
 }
 
 .sort {
-  color: var(--c-ink-400);
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  color: var(--c-ink-600);
   font-size: var(--fs-12);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease),
+    box-shadow var(--dur-fast) var(--dur-ease);
 }
 
 .sort:hover {
-  color: var(--c-primary-d);
+  color: var(--c-ink-900);
 }
 
 .sort.on {
-  /* 12px 小字用主色只有 4.44:1，深一档才过 4.5:1 */
+  background: var(--c-white);
   color: var(--c-primary-d);
   font-weight: 600;
+  box-shadow: var(--sh-1);
 }
 
 .grid {
@@ -696,7 +739,7 @@ async function loadMore(): Promise<void> {
   gap: var(--sp-16);
 }
 
-.sk-banner,
+.sk-masthead,
 .sk-filters,
 .sk-rhead {
   background: linear-gradient(
@@ -709,9 +752,9 @@ async function loadMore(): Promise<void> {
   animation: sk-shimmer calc(var(--dur-slow) * 3.5) ease-in-out infinite;
 }
 
-.sk-banner {
-  height: 118px;
-  border-radius: var(--r-8);
+.sk-masthead {
+  height: 86px;
+  border-radius: var(--r-12);
 }
 
 .sk-filters {
@@ -755,17 +798,10 @@ async function loadMore(): Promise<void> {
     gap: var(--sp-12);
   }
 
-  .banner {
-    padding: var(--sp-16);
-    flex-wrap: wrap;
-  }
-
-  /* 插画是装饰但也不隐藏：移到文案下方右对齐 */
-  .banner-art {
-    width: 140px;
-    height: auto;
-    align-self: flex-end;
-    margin-top: var(--sp-8);
+  .masthead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-16);
   }
 
   .search {
@@ -775,7 +811,19 @@ async function loadMore(): Promise<void> {
 
   .rhead {
     flex-direction: column;
+    align-items: flex-start;
     gap: var(--sp-8);
+  }
+}
+
+@media (max-width: 767px) {
+  .chip {
+    height: 36px;
+    padding: 0 14px;
+  }
+
+  .sort {
+    padding: 8px 14px;
   }
 }
 

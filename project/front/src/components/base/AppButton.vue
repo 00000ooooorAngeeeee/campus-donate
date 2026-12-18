@@ -47,7 +47,7 @@ function onClick(ev: MouseEvent): void {
   justify-content: center;
   gap: var(--sp-8);
   border: 1px solid transparent;
-  border-radius: var(--r-8);
+  border-radius: 10px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -55,7 +55,12 @@ function onClick(ev: MouseEvent): void {
     background-color var(--dur-fast) var(--dur-ease),
     border-color var(--dur-fast) var(--dur-ease),
     color var(--dur-fast) var(--dur-ease),
+    transform var(--dur-fast) var(--dur-ease),
     box-shadow var(--dur-fast) var(--dur-ease);
+}
+
+.app-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .app-btn:disabled {
@@ -63,21 +68,24 @@ function onClick(ev: MouseEvent): void {
 }
 
 .sz-sm {
-  height: 30px;
+  height: 32px;
   padding: 0 var(--sp-12);
+  border-radius: 9px;
   font-size: var(--fs-12);
 }
 
 .sz-md {
-  height: 36px;
+  height: 38px;
   padding: 0 var(--sp-16);
   font-size: var(--fs-14);
 }
 
 .sz-lg {
-  height: 42px;
+  height: 44px;
   padding: 0 var(--sp-24);
-  font-size: var(--fs-16);
+  border-radius: 12px;
+  font-size: var(--fs-14);
+  font-weight: 600;
 }
 
 .is-block {
@@ -86,25 +94,33 @@ function onClick(ev: MouseEvent): void {
 }
 
 .is-primary {
-  background: var(--c-primary);
-  border-color: var(--c-primary);
+  background: linear-gradient(180deg, #338655 0%, #276e45 100%);
+  border-color: #266a42;
   color: var(--c-white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 3px rgba(34, 94, 59, 0.22);
 }
 
 .is-primary:hover:not(:disabled) {
-  background: var(--c-primary-d);
-  border-color: var(--c-primary-d);
+  background: linear-gradient(180deg, #2d7a4c 0%, #215e3a 100%);
+  border-color: #1f5a37;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(34, 94, 59, 0.25);
 }
 
 .is-ghost {
   background: var(--c-white);
   border-color: var(--c-line);
-  color: var(--c-ink-600);
+  color: var(--c-ink-700);
+  box-shadow: 0 1px 2px rgba(16, 26, 20, 0.03);
 }
 
 .is-ghost:hover:not(:disabled) {
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+  border-color: rgba(47, 125, 79, 0.4);
+  color: var(--c-primary-d);
+  background: var(--c-bg-soft);
 }
 
 .is-danger {
