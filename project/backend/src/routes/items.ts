@@ -13,7 +13,7 @@ import { ok } from '../lib/response'
 import { BizError, ERR } from '../lib/errors'
 import { discoverItemsQuerySchema, donateItemSchema, type DonateItemInput } from '../lib/schema'
 import { validate } from '../middleware/validate'
-import { requireAuth } from '../middleware/auth'
+import { optionalAuth, requireAuth } from '../middleware/auth'
 import { requireRole } from '../middleware/role'
 import { sweepExpired } from '../lib/expire'
 import { CONFIG_KEYS, getConfigInt } from '../lib/config'
@@ -177,7 +177,7 @@ router.get('/items', validate({ query: discoverItemsQuerySchema }), async (req, 
 
 // 详情 + 流转履历（GET /api/items/:id）。公开可读，未登录也能看；
 // 履历只出角色不出人名：查询层就不 select 姓名/学号，从根上避免脱敏写漏。
-router.get('/items/:id', async (req, res, next) => {
+router.get('/items/:id', optionalAuth, async (req, res, next) => {
   try {
     const id = Number(req.params.id)
     if (!Number.isInteger(id) || id <= 0) throw new BizError(ERR.NOT_FOUND, '物品不存在')
@@ -185,17 +185,26 @@ router.get('/items/:id', async (req, res, next) => {
     // 读详情前的惰性回收：过期预约的占用必须先归还，余量才是真的（架构文档 §4.3）
     await sweepExpired('item', id)
 
-    const item = await prisma.item.findUnique({
-      where: { id },
-      include: {
-        category: { select: { id: true, name: true, weightPerUnitKg: true, co2FactorPerKg: true } },
-        station: { select: { id: true, name: true, address: true, openHours: true } },
-        logs: {
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          include: { operator: { select: { role: true } } },
+    const [item, watchCount, myWatch] = await Promise.all([
+      prisma.item.findUnique({
+        where: { id },
+        include: {
+          category: { select: { id: true, name: true, weightPerUnitKg: true, co2FactorPerKg: true } },
+          station: { select: { id: true, name: true, address: true, openHours: true } },
+          logs: {
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            include: { operator: { select: { role: true } } },
+          },
         },
-      },
-    })
+      }),
+      prisma.itemWatch.count({ where: { itemId: id } }),
+      req.user?.role === 'STUDENT'
+        ? prisma.itemWatch.findUnique({
+            where: { userId_itemId: { userId: req.user.id, itemId: id } },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
+    ])
     if (!item) throw new BizError(ERR.NOT_FOUND, '物品不存在')
 
     const [ttlDays, maxPending] = await Promise.all([
@@ -217,6 +226,8 @@ router.get('/items/:id', async (req, res, next) => {
         reservedQty: item.reservedQty,
         collectedQty: item.collectedQty,
         available,
+        watched: Boolean(myWatch),
+        watchCount,
         // 驳回原因只对已驳回批次有值；前端据此展示修改横幅
         rejectReason: item.rejectReason,
         category: { id: item.category.id, name: item.category.name },
@@ -241,6 +252,45 @@ router.get('/items/:id', async (req, res, next) => {
         })),
       }),
     )
+  } catch (e) {
+    next(e)
+  }
+})
+
+// ---------------------------------------------------------------- 收藏关注（余量释放/领完通知）
+
+router.post('/items/:id/watch', requireAuth, requireRole('STUDENT'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id <= 0) throw new BizError(ERR.NOT_FOUND, '物品不存在')
+    const item = await prisma.item.findUnique({ where: { id }, select: { status: true } })
+    if (!item) throw new BizError(ERR.NOT_FOUND, '物品不存在')
+    if (item.status !== 'ON_SHELF') {
+      throw new BizError(ERR.BAD_STATE, '仅在架物品可以收藏关注')
+    }
+
+    await prisma.itemWatch.upsert({
+      where: { userId_itemId: { userId: req.user!.id, itemId: id } },
+      update: {},
+      create: { userId: req.user!.id, itemId: id },
+    })
+    const watchCount = await prisma.itemWatch.count({ where: { itemId: id } })
+    res.json(ok({ watched: true, watchCount }))
+  } catch (e) {
+    next(e)
+  }
+})
+
+router.delete('/items/:id/watch', requireAuth, requireRole('STUDENT'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id <= 0) throw new BizError(ERR.NOT_FOUND, '物品不存在')
+
+    await prisma.itemWatch.deleteMany({
+      where: { userId: req.user!.id, itemId: id },
+    })
+    const watchCount = await prisma.itemWatch.count({ where: { itemId: id } })
+    res.json(ok({ watched: false, watchCount }))
   } catch (e) {
     next(e)
   }

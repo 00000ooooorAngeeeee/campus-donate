@@ -17,3 +17,16 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
     next(new BizError(ERR.UNAUTHORIZED, '未登录或登录已失效'))
   }
 }
+
+/** 可选鉴权：公开接口如物品详情，已登录时顺便识别当前学生身份，未带或失效则按游客放行 */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
+  const header = req.headers.authorization
+  if (header && header.startsWith('Bearer ')) {
+    try {
+      req.user = verifyToken(header.slice(7))
+    } catch {
+      // 公开接口不拦截无效/过期 token
+    }
+  }
+  next()
+}

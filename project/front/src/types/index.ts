@@ -141,6 +141,8 @@ export const itemDetailSchema = z.object({
   reservedQty: z.number().int(),
   collectedQty: z.number().int(),
   available: z.number().int(),
+  watched: z.boolean().optional(),
+  watchCount: z.number().int().optional(),
   rejectReason: z.string().nullable(),
   category: z.object({ id: z.number().int(), name: z.string() }),
   station: z.object({
@@ -169,6 +171,8 @@ export const myDonationSchema = z.object({
   totalQty: z.number().int(),
   collectedQty: z.number().int(),
   available: z.number().int(),
+  watched: z.boolean().optional(),
+  watchCount: z.number().int().optional(),
   rejectReason: z.string().nullable(),
   submittedAt: z.string(),
   stationName: z.string(),
@@ -188,6 +192,66 @@ export const myReservationSchema = z.object({
 })
 export type MyReservation = z.infer<typeof myReservationSchema>
 
+export const myWatchSchema = z.object({
+  itemId: z.number().int(),
+  title: z.string(),
+  status: itemStatusSchema,
+  condition: conditionSchema,
+  categoryName: z.string(),
+  stationName: z.string(),
+  totalQty: z.number().int(),
+  available: z.number().int(),
+  images: z.array(z.string()),
+  watchedAt: z.string(),
+})
+export type MyWatch = z.infer<typeof myWatchSchema>
+
+export const notificationTypeSchema = z.enum(['ITEM_RELEASED', 'ITEM_COLLECTED_OUT'])
+export type NotificationType = z.infer<typeof notificationTypeSchema>
+
+export const notificationItemSchema = z.object({
+  id: z.number().int(),
+  itemId: z.number().int().nullable(),
+  type: notificationTypeSchema,
+  title: z.string(),
+  content: z.string(),
+  readAt: z.string().nullable(),
+  createdAt: z.string(),
+})
+export type NotificationItem = z.infer<typeof notificationItemSchema>
+
+export const myNotificationsDataSchema = z.object({
+  list: z.array(notificationItemSchema),
+  unreadCount: z.number().int(),
+})
+export type MyNotificationsData = z.infer<typeof myNotificationsDataSchema>
+
+// ---------- 后台用户管理 ----------
+
+export const adminUserRowSchema = z.object({
+  id: z.number().int(),
+  studentNo: z.string(),
+  name: z.string(),
+  role: roleSchema,
+  phone: z.string().nullable(),
+  building: z.string().nullable(),
+  createdAt: z.string(),
+  lastLoginAt: z.string().nullable(),
+  donationCount: z.number().int(),
+  reservationCount: z.number().int(),
+  watchCount: z.number().int(),
+})
+export type AdminUserRow = z.infer<typeof adminUserRowSchema>
+
+export const adminUsersDataSchema = z.object({
+  list: z.array(adminUserRowSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  size: z.number().int(),
+  counts: z.record(z.number()),
+})
+export type AdminUsersData = z.infer<typeof adminUsersDataSchema>
+
 // ---------- 后台物品管理 ----------
 
 export const adminItemRowSchema = z.object({
@@ -199,6 +263,8 @@ export const adminItemRowSchema = z.object({
   status: itemStatusSchema,
   totalQty: z.number().int(),
   available: z.number().int(),
+  watched: z.boolean().optional(),
+  watchCount: z.number().int().optional(),
   rejectReason: z.string().nullable(),
   images: z.array(z.string()),
   submittedAt: z.string(),

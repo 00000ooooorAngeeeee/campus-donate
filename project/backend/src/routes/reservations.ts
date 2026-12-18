@@ -11,6 +11,7 @@ import { requireAuth } from '../middleware/auth'
 import { requireRole } from '../middleware/role'
 import { validate } from '../middleware/validate'
 import { sweepExpired } from '../lib/expire'
+import { notifyItemWatchers } from '../lib/notify'
 import { CODE_CHARS } from '../lib/constants'
 import { CONFIG_KEYS, getConfigInt } from '../lib/config'
 
@@ -125,7 +126,10 @@ router.post(
       // 先回收本人过期单：过期后取消入口应提示"已超时"而不是"不能取消"
       await sweepExpired('user', userId)
 
-      const r = await prisma.reservation.findUnique({ where: { id } })
+      const r = await prisma.reservation.findUnique({
+        where: { id },
+        include: { item: { select: { title: true, status: true } } },
+      })
       if (!r) throw new BizError(ERR.NOT_FOUND, '预约不存在')
 
       // 越权校验：只能取消本人的预约（S4-03 重点核对项）
@@ -163,6 +167,16 @@ router.post(
             operatorId: userId,
           },
         })
+        if (r.item.status === 'ON_SHELF') {
+          await notifyItemWatchers(tx, {
+            itemId: r.itemId,
+            itemTitle: r.item.title,
+            type: 'ITEM_RELEASED',
+            releasedQty: r.qty,
+            reason: 'CANCEL',
+            excludeUserId: userId,
+          })
+        }
       })
       res.json(ok({ id, status: 'CANCELLED' }))
     } catch (e) {

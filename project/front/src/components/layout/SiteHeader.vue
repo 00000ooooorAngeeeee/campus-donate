@@ -22,12 +22,72 @@
 
       <div class="userbox">
         <template v-if="userStore.userInfo">
+          <div v-if="!userStore.isAdmin" ref="notifyWrapRef" class="notify-wrap">
+            <button
+              type="button"
+              class="notify-btn"
+              :aria-expanded="notifyOpen"
+              aria-haspopup="true"
+              @click="toggleNotify"
+            >
+              通知
+              <span v-if="unreadCount > 0" class="notify-badge">
+                {{ unreadCount > 99 ? '99+' : unreadCount }}
+              </span>
+            </button>
+
+            <div
+              v-if="notifyOpen"
+              class="notify-pop"
+              role="dialog"
+              aria-label="关注物品动态通知"
+            >
+              <div class="notify-hd">
+                <b>物品动态通知</b>
+                <button
+                  v-if="unreadCount > 0"
+                  type="button"
+                  class="notify-read-all"
+                  @click="readAll"
+                >
+                  全部已读
+                </button>
+              </div>
+
+              <div v-if="notifyLoading && notifications.length === 0" class="notify-empty">
+                加载中…
+              </div>
+              <div v-else-if="notifications.length === 0" class="notify-empty">
+                暂无通知，收藏缺货或感兴趣的物品后，释放余量或被领走时都会提醒你。
+              </div>
+              <ul v-else class="notify-list">
+                <li
+                  v-for="item in notifications"
+                  :key="item.id"
+                  class="notify-item"
+                  :class="{ unread: !item.readAt }"
+                >
+                  <button type="button" class="notify-item-btn" @click="openNotification(item)">
+                    <div class="notify-item-top">
+                      <span
+                        class="notify-type"
+                        :class="item.type === 'ITEM_RELEASED' ? 'is-release' : 'is-closed'"
+                      >
+                        {{ item.type === 'ITEM_RELEASED' ? '余量释放' : '已被领走' }}
+                      </span>
+                      <span class="notify-time">{{ formatNotifyTime(item.createdAt) }}</span>
+                    </div>
+                    <div class="notify-title">{{ item.title }}</div>
+                    <p class="notify-content">{{ item.content }}</p>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+
           <span class="avatar" aria-hidden="true">{{ initial }}</span>
           <span class="who"
             >{{ userStore.userInfo.name }} · {{ userStore.userInfo.studentNo }}</span
-          >
-          <RouterLink v-if="userStore.isAdmin" to="/admin/items" class="action"
-            >管理后台</RouterLink
           >
           <button type="button" class="action" @click="onLogout">退出</button>
         </template>
@@ -44,9 +104,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import dayjs from 'dayjs'
+import { fetchMyNotifications, markNotificationRead } from '@/api/my'
 import { useUserStore } from '@/stores/user'
+import type { NotificationItem } from '@/types'
 
 // 用户端顶栏：未登录也能浏览发现页，登录入口带回跳参数（原型 02 页脚说明）
 const NAV = [
@@ -60,6 +123,99 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const initial = computed(() => userStore.userInfo?.name.charAt(0) ?? '?')
+
+const notifyWrapRef = ref<HTMLElement | null>(null)
+const notifyOpen = ref(false)
+const notifyLoading = ref(false)
+const notifications = ref<NotificationItem[]>([])
+const unreadCount = ref(0)
+
+async function loadNotifications(): Promise<void> {
+  if (!userStore.token || userStore.isAdmin || !userStore.userInfo) {
+    notifications.value = []
+    unreadCount.value = 0
+    return
+  }
+  notifyLoading.value = true
+  try {
+    const res = await fetchMyNotifications()
+    notifications.value = res.list
+    unreadCount.value = res.unreadCount
+  } catch {
+    // 顶栏通知拉取失败不打断页面主流程
+  } finally {
+    notifyLoading.value = false
+  }
+}
+
+function toggleNotify(): void {
+  notifyOpen.value = !notifyOpen.value
+  if (notifyOpen.value) void loadNotifications()
+}
+
+async function readAll(): Promise<void> {
+  try {
+    const res = await markNotificationRead()
+    unreadCount.value = res.unreadCount
+    const nowIso = new Date().toISOString()
+    notifications.value = notifications.value.map((n) => ({
+      ...n,
+      readAt: n.readAt ?? nowIso,
+    }))
+  } catch {
+    // ignore
+  }
+}
+
+async function openNotification(item: NotificationItem): Promise<void> {
+  if (!item.readAt) {
+    try {
+      const res = await markNotificationRead(item.id)
+      unreadCount.value = res.unreadCount
+      item.readAt = new Date().toISOString()
+    } catch {
+      // ignore
+    }
+  }
+  notifyOpen.value = false
+  if (item.itemId) {
+    void router.push(`/items/${item.itemId}`)
+  }
+}
+
+function formatNotifyTime(value: string): string {
+  return dayjs(value).format('MM-DD HH:mm')
+}
+
+function onDocClick(e: MouseEvent): void {
+  if (!notifyOpen.value || !notifyWrapRef.value) return
+  if (!notifyWrapRef.value.contains(e.target as Node)) {
+    notifyOpen.value = false
+  }
+}
+
+function onDocKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Escape') notifyOpen.value = false
+}
+
+watch(
+  () => [route.fullPath, userStore.token, userStore.userInfo?.role],
+  () => {
+    notifyOpen.value = false
+    void loadNotifications()
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onDocKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onDocKeydown)
+})
 
 async function onLogout(): Promise<void> {
   await userStore.logout()
@@ -198,6 +354,160 @@ async function onLogout(): Promise<void> {
 .login:hover {
   background: var(--c-primary-s);
   text-decoration: none;
+}
+
+.notify-wrap {
+  position: relative;
+}
+
+.notify-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 var(--sp-10, 10px);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-bg-soft);
+  color: var(--c-ink-700);
+  font-size: var(--fs-12);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background var(--dur-fast) var(--dur-ease);
+}
+
+.notify-btn:hover {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+  background: var(--c-primary-s);
+}
+
+.notify-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-white);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.notify-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: min(340px, 90vw);
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-8);
+  box-shadow: var(--sh-3);
+  overflow: hidden;
+}
+
+.notify-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-12) var(--sp-16);
+  border-bottom: 1px solid var(--c-line-soft);
+  font-size: var(--fs-12);
+}
+
+.notify-hd b {
+  font-size: var(--fs-13, 13px);
+  color: var(--c-ink-800);
+}
+
+.notify-read-all {
+  color: var(--c-primary);
+  font-size: var(--fs-12);
+}
+
+.notify-read-all:hover {
+  text-decoration: underline;
+}
+
+.notify-empty {
+  padding: var(--sp-24) var(--sp-16);
+  text-align: center;
+  color: var(--c-ink-400);
+  font-size: var(--fs-12);
+  line-height: 1.7;
+}
+
+.notify-list {
+  max-height: 360px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notify-item + .notify-item {
+  border-top: 1px solid var(--c-line-soft);
+}
+
+.notify-item.unread {
+  background: #f5faf6;
+}
+
+.notify-item-btn {
+  display: block;
+  width: 100%;
+  padding: var(--sp-12) var(--sp-16);
+  text-align: left;
+}
+
+.notify-item-btn:hover {
+  background: var(--c-bg-soft);
+}
+
+.notify-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.notify-type {
+  padding: 1px 6px;
+  border-radius: var(--r-4);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.notify-type.is-release {
+  background: var(--c-primary-s);
+  color: var(--c-primary-d);
+}
+
+.notify-type.is-closed {
+  background: var(--c-bg-soft);
+  color: var(--c-ink-600);
+}
+
+.notify-time {
+  font-size: 11px;
+  color: var(--c-ink-400);
+}
+
+.notify-title {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--c-ink-800);
+  margin-bottom: 2px;
+}
+
+.notify-content {
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--c-ink-600);
+  line-height: 1.6;
 }
 
 @media (max-width: 900px) {

@@ -578,6 +578,56 @@ async function main() {
     })
   }
 
+  // 为学生 2022010101 播种 2 条收藏关注 + 2 条站内通知，便于演示红点与消息弹窗（保持空态学生零记录）
+  const demoStudentId = studentIds[0]
+  if (demoStudentId && (await prisma.itemWatch.count()) === 0) {
+    const shelfDetails = await prisma.item.findMany({
+      where: { status: 'ON_SHELF' },
+      orderBy: { id: 'asc' },
+      select: { id: true, title: true, totalQty: true, reservedQty: true, collectedQty: true },
+    })
+    const lockedItem = shelfDetails.find((i) => i.totalQty - i.reservedQty - i.collectedQty === 0)
+    const availItem = shelfDetails.find((i) => i.totalQty - i.reservedQty - i.collectedQty > 0)
+    const watchTargets = [lockedItem, availItem].filter(
+      (x): x is NonNullable<typeof x> => Boolean(x),
+    )
+    for (const target of watchTargets) {
+      await prisma.itemWatch.create({
+        data: { userId: demoStudentId, itemId: target.id },
+      })
+    }
+
+    const closedItem = await prisma.item.findFirst({
+      where: { status: 'CLOSED' },
+      select: { id: true, title: true },
+    })
+    if (availItem) {
+      await prisma.notification.create({
+        data: {
+          userId: demoStudentId,
+          itemId: availItem.id,
+          type: 'ITEM_RELEASED',
+          title: '关注的物品已释放余量',
+          content: `你关注的「${availItem.title}」有预约被取消，已释放 1 件可预约，快去看看吧！`,
+          createdAt: at(-1, 2),
+        },
+      })
+    }
+    if (closedItem) {
+      await prisma.notification.create({
+        data: {
+          userId: demoStudentId,
+          itemId: closedItem.id,
+          type: 'ITEM_COLLECTED_OUT',
+          title: '关注的物品已被领走',
+          content: `你关注的「${closedItem.title}」已被其他同学核销领完，去发现页看看其他闲置吧。`,
+          readAt: at(-1),
+          createdAt: at(-2),
+        },
+      })
+    }
+  }
+
   console.log(
     `种子完成：${created.length} 个批次 / ${await prisma.reservation.count()} 条预约 / ${await prisma.itemLog.count()} 条日志`,
   )

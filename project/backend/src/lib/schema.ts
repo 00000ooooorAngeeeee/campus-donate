@@ -91,7 +91,37 @@ export const discoverItemsQuerySchema = z.object({
     .default(12),
 })
 
+export const adminUsersQuerySchema = z.object({
+  role: z.enum(['ALL', 'STUDENT', 'ADMIN']).default('ALL'),
+  keyword: z.string().trim().max(40, '关键词过长').optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(50).default(10),
+})
+
+export const createAdminUserSchema = z.object({
+  studentNo: z
+    .string({ required_error: '请输入学号或账号' })
+    .trim()
+    .min(3, '账号至少 3 位')
+    .max(20, '账号最多 20 位')
+    .regex(/^[A-Za-z0-9_]+$/, '账号仅支持字母、数字或下划线'),
+  name: z
+    .string({ required_error: '请输入姓名' })
+    .trim()
+    .min(1, '请输入姓名')
+    .max(20, '姓名最多 20 字'),
+  role: z.enum(['STUDENT', 'ADMIN']).default('STUDENT'),
+  building: z.string().trim().max(30, '宿舍楼最多 30 字').optional(),
+  phone: z.string().trim().max(20, '联系方式最多 20 位').optional(),
+})
+
+export const markNotificationReadSchema = z.object({
+  id: z.number().int().positive().optional(),
+})
+
 export type ReserveInput = z.infer<typeof reserveSchema>
 export type RedeemInput = z.infer<typeof redeemSchema>
 export type AdminItemsQuery = z.infer<typeof adminItemsQuerySchema>
 export type DiscoverItemsQuery = z.infer<typeof discoverItemsQuerySchema>
+export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>
+export type CreateAdminUserInput = z.infer<typeof createAdminUserSchema>

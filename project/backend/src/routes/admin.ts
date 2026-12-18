@@ -7,14 +7,24 @@
 //   S3-10  POST /reservations/redeem         凭码核销（整单，先惰性超时扫描）
 //          GET  /reservations/today          今日待领取 + 当日核销记录 + 汇总（聚合策略）
 import { Router } from 'express'
+import bcrypt from 'bcryptjs'
 import { prisma } from '../lib/prisma'
 import { BizError, ERR } from '../lib/errors'
 import { ok } from '../lib/response'
-import { rejectSchema, receiveSchema, redeemSchema, adminItemsQuerySchema } from '../lib/schema'
+import {
+  rejectSchema,
+  receiveSchema,
+  redeemSchema,
+  adminItemsQuerySchema,
+  adminUsersQuerySchema,
+  createAdminUserSchema,
+  type CreateAdminUserInput,
+} from '../lib/schema'
 import { requireAuth } from '../middleware/auth'
 import { requireRole } from '../middleware/role'
 import { validate } from '../middleware/validate'
 import { sweepExpired } from '../lib/expire'
+import { notifyItemWatchers } from '../lib/notify'
 import { CONFIG_KEYS, getConfigInt } from '../lib/config'
 
 const router = Router()
@@ -399,6 +409,12 @@ router.post('/reservations/redeem', validate({ body: redeemSchema }), async (req
             createdAt: collectedAt,
           },
         })
+        await notifyItemWatchers(tx, {
+          itemId: r.itemId,
+          itemTitle: r.item.title,
+          type: 'ITEM_COLLECTED_OUT',
+          excludeUserId: r.userId,
+        })
       }
       await tx.itemLog.create({
         data: {
@@ -486,6 +502,141 @@ router.get('/reservations/today', async (_req, res, next) => {
         station: station ? { name: station.name, openHours: station.openHours } : null,
       }),
     )
+  } catch (e) {
+    next(e)
+  }
+})
+
+// ---------------------------------------------------------------- 用户管理
+
+router.get('/users', validate({ query: adminUsersQuerySchema }), async (req, res, next) => {
+  try {
+    const { role, keyword, page, size } = req.query as unknown as {
+      role: 'ALL' | 'STUDENT' | 'ADMIN'
+      keyword?: string
+      page: number
+      size: number
+    }
+
+    const where: {
+      role?: string
+      OR?: Array<
+        | { studentNo: { contains: string } }
+        | { name: { contains: string } }
+        | { building: { contains: string } }
+      >
+    } = {}
+    if (role !== 'ALL') where.role = role
+    if (keyword) {
+      where.OR = [
+        { studentNo: { contains: keyword } },
+        { name: { contains: keyword } },
+        { building: { contains: keyword } },
+      ]
+    }
+
+    const [total, users, grouped] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where,
+        orderBy: [{ role: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * size,
+        take: size,
+        select: {
+          id: true,
+          studentNo: true,
+          name: true,
+          role: true,
+          phone: true,
+          building: true,
+          createdAt: true,
+          lastLoginAt: true,
+          _count: { select: { donations: true, reservations: true, watches: true } },
+        },
+      }),
+      prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+    ])
+
+    const counts: Record<string, number> = { ALL: 0, STUDENT: 0, ADMIN: 0 }
+    for (const g of grouped) {
+      counts[g.role] = g._count._all
+      counts.ALL += g._count._all
+    }
+
+    res.json(
+      ok({
+        list: users.map((u) => ({
+          id: u.id,
+          studentNo: u.studentNo,
+          name: u.name,
+          role: u.role,
+          phone: u.phone,
+          building: u.building,
+          createdAt: u.createdAt,
+          lastLoginAt: u.lastLoginAt,
+          donationCount: u._count.donations,
+          reservationCount: u._count.reservations,
+          watchCount: u._count.watches,
+        })),
+        total,
+        page,
+        size,
+        counts,
+      }),
+    )
+  } catch (e) {
+    next(e)
+  }
+})
+
+router.post('/users', validate({ body: createAdminUserSchema }), async (req, res, next) => {
+  try {
+    const body = req.body as CreateAdminUserInput
+    const exists = await prisma.user.findUnique({
+      where: { studentNo: body.studentNo },
+      select: { id: true },
+    })
+    if (exists) throw new BizError(ERR.BAD_STATE, '该学号/账号已存在')
+
+    const initialPassword = body.role === 'ADMIN' ? 'admin123' : '123456'
+    const passwordHash = await bcrypt.hash(initialPassword, 10)
+    const created = await prisma.user.create({
+      data: {
+        studentNo: body.studentNo,
+        name: body.name,
+        role: body.role,
+        building: body.building || null,
+        phone: body.phone || null,
+        passwordHash,
+      },
+      select: { id: true, studentNo: true, name: true, role: true },
+    })
+
+    res.json(ok({ ...created, initialPassword }))
+  } catch (e) {
+    next(e)
+  }
+})
+
+router.post('/users/:id/reset-password', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id <= 0) throw new BizError(ERR.NOT_FOUND, '用户不存在')
+
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, studentNo: true, role: true },
+    })
+    if (!target) throw new BizError(ERR.NOT_FOUND, '用户不存在')
+    if (target.role !== 'STUDENT') {
+      throw new BizError(ERR.FORBIDDEN, '仅支持重置学生账号密码')
+    }
+
+    const defaultPassword = '123456'
+    const passwordHash = await bcrypt.hash(defaultPassword, 10)
+    await prisma.user.update({ where: { id }, data: { passwordHash } })
+
+    res.json(ok({ id: target.id, studentNo: target.studentNo, defaultPassword }))
   } catch (e) {
     next(e)
   }

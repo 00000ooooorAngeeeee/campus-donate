@@ -28,13 +28,13 @@ const routes = [
     path: '/donate',
     name: 'donate',
     component: () => import('@/views/donate/DonateView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresRole: 'STUDENT' },
   },
   {
     path: '/my/records',
     name: 'my-records',
     component: () => import('@/views/my-records/RecordsView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresRole: 'STUDENT' },
   },
   {
     path: '/admin',
@@ -56,6 +56,11 @@ const routes = [
         path: 'dashboard',
         name: 'admin-dashboard',
         component: () => import('@/views/admin/dashboard/DashboardView.vue'),
+      },
+      {
+        path: 'users',
+        name: 'admin-users',
+        component: () => import('@/views/admin/users/UserListView.vue'),
       },
     ],
   },

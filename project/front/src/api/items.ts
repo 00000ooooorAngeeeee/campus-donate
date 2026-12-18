@@ -61,3 +61,11 @@ export function createItem(payload: DonateItemInput) {
 export function updateItem(id: number, payload: DonateItemInput) {
   return api.patch<{ id: number; status: string }>(`/items/${id}`, payload)
 }
+
+export function watchItem(id: number) {
+  return api.post<{ watched: boolean; watchCount: number }>(`/items/${id}/watch`)
+}
+
+export function unwatchItem(id: number) {
+  return api.delete<{ watched: boolean; watchCount: number }>(`/items/${id}/watch`)
+}

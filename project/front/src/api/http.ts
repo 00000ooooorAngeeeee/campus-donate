@@ -63,6 +63,7 @@ export const api = {
   get: <T>(url: string, config?: AxiosRequestConfig) => http.get<never, T>(url, config),
   post: <T>(url: string, body?: unknown) => http.post<never, T>(url, body),
   patch: <T>(url: string, body?: unknown) => http.patch<never, T>(url, body),
+  delete: <T>(url: string, config?: AxiosRequestConfig) => http.delete<never, T>(url, config),
 }
 
 export { http }

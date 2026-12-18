@@ -21,6 +21,15 @@
       >
         我捐的<span class="cnt">{{ visibleDonations.length }}</span>
       </button>
+      <button
+        type="button"
+        class="tab"
+        :aria-pressed="tab === 'watched'"
+        :class="{ on: tab === 'watched' }"
+        @click="tab = 'watched'"
+      >
+        我的收藏<span class="cnt">{{ watches.length }}</span>
+      </button>
     </nav>
 
     <!-- 我领的：领取码 + 倒计时，时效性最强，所以作为默认 Tab -->
@@ -117,7 +126,7 @@
 
     <!-- 我捐的：状态徽标 + 已被领走数 + 行内展开履历 -->
     <AsyncState
-      v-else
+      v-else-if="tab === 'donated'"
       :loading="loading"
       :error="error"
       :forbidden="errorCode === 1003"
@@ -239,6 +248,74 @@
       </template>
     </AsyncState>
 
+    <!-- 我的收藏：关注锁定或心仪物品，余量变化实时可见 -->
+    <AsyncState
+      v-else
+      :loading="loading"
+      :error="error"
+      :forbidden="errorCode === 1003"
+      :empty="watches.length === 0"
+      @retry="refresh"
+    >
+      <ul class="list" aria-label="我的收藏">
+        <li v-for="w in watches" :key="w.itemId" class="rec">
+          <div class="rec-row">
+            <div class="thumb">
+              <BlurUpImage
+                v-if="w.images.length"
+                :src="`/uploads/${w.images[0]}`"
+                :alt="w.title"
+                ratio="1 / 1"
+              />
+              <span v-else>暂无图</span>
+            </div>
+
+            <div class="info">
+              <div class="tt">
+                <span>{{ w.title }}</span>
+                <AppTag :variant="watchStatusVariant(w)">{{ watchStatusText(w) }}</AppTag>
+              </div>
+              <div class="meta">
+                <span>{{ w.categoryName }} · {{ CONDITION_TEXT[w.condition] }}</span>
+                <span>{{ w.stationName }}</span>
+                <span>收藏于 {{ formatSubmitted(w.watchedAt) }}</span>
+              </div>
+            </div>
+
+            <div class="right">
+              <div class="row-acts">
+                <AppButton variant="ghost" size="sm" @click="goDetail(w.itemId)">查看物品</AppButton>
+                <AppButton variant="ghost" size="sm" @click="removeWatch(w.itemId)"
+                  >取消收藏</AppButton
+                >
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <template #skeleton>
+        <div class="sk-list" aria-hidden="true">
+          <div v-for="n in 3" :key="n" class="sk-rec">
+            <div class="sk-thumb" />
+            <div class="sk-rec-info">
+              <div class="sk-line w-50" />
+              <div class="sk-line w-80" />
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #empty>
+        <EmptyState
+          title="还没有收藏关注的物品"
+          description="遇到已被别人约满锁单或心仪的物品时点「收藏关注」，余量释放或被领走时系统会通知你。"
+          action-text="去逛逛"
+          @action="router.push('/discover')"
+        />
+      </template>
+    </AsyncState>
+
     <!-- 取消预约 / 放弃捐赠共用一个原生 dialog：焦点锁定、Esc 关闭都由浏览器保证 -->
     <Teleport to="body">
       <dialog
@@ -278,19 +355,26 @@ import AppButton from '@/components/base/AppButton.vue'
 import AppTag from '@/components/base/AppTag.vue'
 import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import Timeline from '@/components/business/Timeline.vue'
-import { fetchItemDetail } from '@/api/items'
-import { cancelReservation, fetchMyDonations, fetchMyReservations } from '@/api/my'
+import { fetchItemDetail, unwatchItem } from '@/api/items'
+import {
+  cancelReservation,
+  fetchMyDonations,
+  fetchMyReservations,
+  fetchMyWatches,
+} from '@/api/my'
 import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useRequest } from '@/composables/useRequest'
 import { useToast } from '@/composables/useToast'
 import { useUserStore } from '@/stores/user'
 import {
   BizError,
+  CONDITION_TEXT,
   ITEM_STATUS_TEXT,
   type ItemLogEntry,
   type ItemStatus,
   type MyDonation,
   type MyReservation,
+  type MyWatch,
   type ReservationStatus,
 } from '@/types'
 
@@ -308,14 +392,19 @@ const router = useRouter()
 const userStore = useUserStore()
 const { showToast } = useToast()
 
-// 一次取齐两个 Tab：切换不重新请求，角标也能同时显示
+// 一次取齐三个 Tab：切换不重新请求，角标也能同时显示
 const { data, loading, error, errorCode, refresh } = useRequest(async () => {
-  const [donations, reservations] = await Promise.all([fetchMyDonations(), fetchMyReservations()])
-  return { donations, reservations }
+  const [donations, reservations, watches] = await Promise.all([
+    fetchMyDonations(),
+    fetchMyReservations(),
+    fetchMyWatches(),
+  ])
+  return { donations, reservations, watches }
 })
 
 const donations = computed(() => data.value?.donations ?? [])
 const reservations = computed(() => data.value?.reservations ?? [])
+const watches = computed(() => data.value?.watches ?? [])
 
 // "放弃"没有对应接口（接口预算已满），用本地隐藏实现，并按用户隔离
 const DISMISS_KEY = `qiantang_dismissed_donations_${userStore.userInfo?.id ?? 'anon'}`
@@ -338,7 +427,7 @@ const donationsFilteredEmpty = computed(
   () => donations.value.length > 0 && visibleDonations.value.length === 0,
 )
 
-type TabKey = 'received' | 'donated'
+type TabKey = 'received' | 'donated' | 'watched'
 const tab = ref<TabKey>('received')
 const highlightId = ref(0)
 let initialised = false
@@ -349,6 +438,10 @@ watch(
   async (value) => {
     if (!value || initialised) return
     initialised = true
+    if (route.query.tab === 'watched') {
+      tab.value = 'watched'
+      return
+    }
     const highlight = Number(route.query.highlight)
     if (Number.isInteger(highlight) && highlight > 0) {
       highlightId.value = highlight
@@ -614,6 +707,35 @@ function formatSubmitted(value: string): string {
 
 function formatDateTime(value: string): string {
   return dayjs(value).format('YYYY-MM-DD HH:mm')
+}
+
+function watchStatusText(w: MyWatch): string {
+  if (w.status === 'ON_SHELF') {
+    return w.available > 0 ? `余 ${w.available} 件可约` : '已约满锁单'
+  }
+  if (w.status === 'CLOSED') return '已被领完'
+  return ITEM_STATUS_TEXT[w.status] ?? w.status
+}
+
+function watchStatusVariant(w: MyWatch): 'primary' | 'warning' | 'success' | 'neutral' {
+  if (w.status === 'ON_SHELF') return w.available > 0 ? 'primary' : 'warning'
+  if (w.status === 'CLOSED') return 'success'
+  return 'neutral'
+}
+
+async function removeWatch(itemId: number): Promise<void> {
+  try {
+    await unwatchItem(itemId)
+    if (data.value) {
+      data.value = {
+        ...data.value,
+        watches: data.value.watches.filter((w) => w.itemId !== itemId),
+      }
+    }
+    showToast('已取消收藏', 'success')
+  } catch (e) {
+    showToast('操作失败', 'error', e instanceof BizError ? e.message : '请稍后重试')
+  }
 }
 </script>
 

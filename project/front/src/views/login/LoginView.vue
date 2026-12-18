@@ -206,12 +206,20 @@ async function submit(): Promise<void> {
   try {
     const user = await userStore.login(parsed.data.studentNo, parsed.data.password)
     failCount.value = 0
-    // 回跳优先（E-08：登录后回到原页面），仅允许站内路径防开放跳转
+    // 回跳优先（E-08：登录后回到原页面），仅允许站内路径防开放跳转，且按角色隔离落点
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-    if (redirect.startsWith('/') && !redirect.startsWith('//')) {
+    if (user.role === 'ADMIN') {
+      router.push(
+        redirect.startsWith('/admin') && !redirect.startsWith('//') ? redirect : '/admin/items',
+      )
+    } else if (
+      redirect.startsWith('/') &&
+      !redirect.startsWith('//') &&
+      !redirect.startsWith('/admin')
+    ) {
       router.push(redirect)
     } else {
-      router.push(user.role === 'ADMIN' ? '/admin/items' : '/discover')
+      router.push('/discover')
     }
   } catch (e) {
     // 服务端 1001 回传字段名：把文案落回对应输入框并聚焦

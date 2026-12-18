@@ -36,6 +36,7 @@ const NAV = [
   { to: '/admin/items', label: '物品管理' },
   { to: '/admin/redeem', label: '核销台' },
   { to: '/admin/dashboard', label: '统计看板' },
+  { to: '/admin/users', label: '用户管理' },
 ]
 
 const route = useRoute()

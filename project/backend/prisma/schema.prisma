@@ -24,10 +24,12 @@ model User {
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
 
-  donations          Item[]        @relation("Donor")
-  reservations       Reservation[] @relation("Reserver")
-  collectedRecords   Reservation[] @relation("Collector")
+  donations          Item[]         @relation("Donor")
+  reservations       Reservation[]  @relation("Reserver")
+  collectedRecords   Reservation[]  @relation("Collector")
   itemLogs           ItemLog[]
+  watches            ItemWatch[]
+  notifications      Notification[]
 
 }
 
@@ -81,11 +83,13 @@ model Item {
   closedAt     DateTime?
   updatedAt    DateTime  @updatedAt
 
-  category     Category      @relation(fields: [categoryId], references: [id])
-  station      Station       @relation(fields: [stationId], references: [id])
-  donor        User          @relation("Donor", fields: [donorId], references: [id])
-  reservations Reservation[]
-  logs         ItemLog[]
+  category      Category       @relation(fields: [categoryId], references: [id])
+  station       Station        @relation(fields: [stationId], references: [id])
+  donor         User           @relation("Donor", fields: [donorId], references: [id])
+  reservations  Reservation[]
+  logs          ItemLog[]
+  watches       ItemWatch[]
+  notifications Notification[]
 
   // 发现页按品类筛选在架
   @@index([status, categoryId])
@@ -153,4 +157,36 @@ model SystemConfig {
   key         String @id // reservation.ttlDays / reservation.maxPending
   value       String // 存字符串，读取时转型
   description String
+}
+
+/// 物品收藏/关注：学生收藏物品后，余量释放或被领完时会收到通知
+model ItemWatch {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  itemId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+  @@index([itemId])
+  @@index([userId, createdAt])
+}
+
+/// 站内通知：关注的物品释放余量（取消/超时）或全部领完时写入
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  itemId    Int?
+  type      String // ITEM_RELEASED | ITEM_COLLECTED_OUT
+  title     String
+  content   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
 }

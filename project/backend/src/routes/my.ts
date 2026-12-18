@@ -5,6 +5,8 @@ import { prisma } from '../lib/prisma'
 import { ok } from '../lib/response'
 import { requireAuth } from '../middleware/auth'
 import { requireRole } from '../middleware/role'
+import { validate } from '../middleware/validate'
+import { markNotificationReadSchema } from '../lib/schema'
 import { sweepExpired } from '../lib/expire'
 
 const router = Router()
@@ -84,5 +86,99 @@ router.get('/reservations', async (req, res, next) => {
     next(e)
   }
 })
+
+// 我的收藏：同步执行一次全量过期扫描，确保看到的余量是真实可用的
+router.get('/watches', async (req, res, next) => {
+  try {
+    await sweepExpired('all')
+    const rows = await prisma.itemWatch.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        item: {
+          include: {
+            category: { select: { name: true } },
+            station: { select: { name: true } },
+          },
+        },
+      },
+    })
+
+    res.json(
+      ok(
+        rows.map((w) => ({
+          itemId: w.itemId,
+          title: w.item.title,
+          status: w.item.status,
+          condition: w.item.condition,
+          categoryName: w.item.category.name,
+          stationName: w.item.station.name,
+          totalQty: w.item.totalQty,
+          available: w.item.totalQty - w.item.reservedQty - w.item.collectedQty,
+          images: parseImages(w.item.imagesJson),
+          watchedAt: w.createdAt,
+        })),
+      ),
+    )
+  } catch (e) {
+    next(e)
+  }
+})
+
+// 站内通知：读前先触发惰性超时扫描，让刚超时释放的物品立刻产生通知
+router.get('/notifications', async (req, res, next) => {
+  try {
+    await sweepExpired('all')
+    const userId = req.user!.id
+    const [list, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      }),
+      prisma.notification.count({ where: { userId, readAt: null } }),
+    ])
+
+    res.json(
+      ok({
+        list: list.map((n) => ({
+          id: n.id,
+          itemId: n.itemId,
+          type: n.type,
+          title: n.title,
+          content: n.content,
+          readAt: n.readAt,
+          createdAt: n.createdAt,
+        })),
+        unreadCount,
+      }),
+    )
+  } catch (e) {
+    next(e)
+  }
+})
+
+router.post(
+  '/notifications/read',
+  validate({ body: markNotificationReadSchema }),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id
+      const { id } = req.body as { id?: number }
+      await prisma.notification.updateMany({
+        where: {
+          userId,
+          readAt: null,
+          ...(id ? { id } : {}),
+        },
+        data: { readAt: new Date() },
+      })
+      const unreadCount = await prisma.notification.count({ where: { userId, readAt: null } })
+      res.json(ok({ unreadCount }))
+    } catch (e) {
+      next(e)
+    }
+  },
+)
 
 export default router

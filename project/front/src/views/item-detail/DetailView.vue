@@ -163,6 +163,23 @@
                   {{ buttonText }}
                 </AppButton>
               </div>
+              <button
+                v-if="detail.status === 'ON_SHELF'"
+                type="button"
+                class="watch-btn"
+                :class="{ on: detail.watched }"
+                :disabled="watching"
+                @click="toggleWatch"
+              >
+                <span aria-hidden="true">{{ detail.watched ? '★' : '☆' }}</span>
+                <span>{{ detail.watched ? '已收藏' : '收藏关注' }}</span>
+                <span v-if="(detail.watchCount ?? 0) > 0" class="watch-cnt">
+                  ({{ detail.watchCount }})
+                </span>
+              </button>
+            </div>
+            <div v-if="detail.status === 'ON_SHELF' && detail.available === 0" class="watch-tip">
+              该物品已被其他同学预约锁单。点击「收藏关注」后，若对方取消或超时释放余量、或最终被领走，系统会第一时间在顶栏通知你。
             </div>
             <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
 
@@ -255,7 +272,7 @@ import AppTag from '@/components/base/AppTag.vue'
 import AppButton from '@/components/base/AppButton.vue'
 import BlurUpImage from '@/components/base/BlurUpImage.vue'
 import Timeline from '@/components/business/Timeline.vue'
-import { createReservation, fetchItemDetail } from '@/api/items'
+import { createReservation, fetchItemDetail, unwatchItem, watchItem } from '@/api/items'
 import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useRequest } from '@/composables/useRequest'
 import { useToast } from '@/composables/useToast'
@@ -297,6 +314,7 @@ const activeImage = ref(0)
 const galleryImages = computed(() => detail.value?.images ?? [])
 const qty = ref(1)
 const submitting = ref(false)
+const watching = ref(false)
 const actionError = ref('')
 const success = ref<ReservationCreated | null>(null)
 const successDialog = ref<HTMLDialogElement | null>(null)
@@ -475,6 +493,37 @@ async function reserve(): Promise<void> {
 function goRecords(): void {
   success.value = null
   void router.push('/my/records')
+}
+
+async function toggleWatch(): Promise<void> {
+  const item = detail.value
+  if (!item || watching.value) return
+  if (!userStore.isLogin) {
+    void router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  watching.value = true
+  try {
+    const res = item.watched ? await unwatchItem(item.id) : await watchItem(item.id)
+    detail.value = {
+      ...item,
+      watched: res.watched,
+      watchCount: res.watchCount,
+    }
+    showToast(
+      res.watched ? '已加入收藏关注' : '已取消收藏',
+      'success',
+      res.watched ? '物品释放余量或被领走时，顶栏会第一时间通知你。' : undefined,
+    )
+  } catch (e) {
+    if (e instanceof BizError && e.code === 1002) {
+      void router.push({ path: '/login', query: { redirect: route.fullPath } })
+      return
+    }
+    showToast('操作失败', 'error', e instanceof BizError ? e.message : '网络异常，请重试')
+  } finally {
+    watching.value = false
+  }
 }
 </script>
 
@@ -747,6 +796,59 @@ function goRecords(): void {
 .buy-btn {
   flex: 1;
   min-width: 0;
+}
+
+.watch-btn {
+  height: 44px;
+  padding: 0 var(--sp-16);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-8);
+  background: var(--c-white);
+  color: var(--c-ink-700);
+  font-size: var(--fs-13, 13px);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur-fast) var(--dur-ease),
+    background var(--dur-fast) var(--dur-ease),
+    color var(--dur-fast) var(--dur-ease);
+}
+
+.watch-btn:hover:not(:disabled) {
+  border-color: var(--c-accent);
+  color: var(--c-accent-d);
+}
+
+.watch-btn.on {
+  border-color: var(--c-accent);
+  background: #fdf6f0;
+  color: var(--c-accent-d);
+  font-weight: 600;
+}
+
+.watch-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.watch-cnt {
+  font-size: var(--fs-12);
+  opacity: 0.85;
+}
+
+.watch-tip {
+  margin-top: var(--sp-12);
+  padding: var(--sp-10, 10px) var(--sp-12);
+  border: 1px solid #f2d4ba;
+  border-radius: var(--r-8);
+  background: #fdf8f3;
+  color: var(--c-accent-d);
+  font-size: var(--fs-12);
+  line-height: 1.6;
 }
 
 .action-error {

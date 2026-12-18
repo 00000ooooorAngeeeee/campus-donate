@@ -16,6 +16,11 @@ export function setupRouterGuards(router: Router): void {
       await user.fetchMe()
     }
 
+    // 管理员隔离：已登录管理员只能停留在管理后台，不进入学生端或公开前台页面
+    if (user.token && user.userInfo?.role === 'ADMIN' && !to.path.startsWith('/admin')) {
+      return '/admin/items'
+    }
+
     if (needsAuth && !user.token) {
       return { path: '/login', query: { redirect: to.fullPath } }
     }

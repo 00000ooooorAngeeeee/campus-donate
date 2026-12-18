@@ -39,6 +39,7 @@ const TITLES: Record<string, string> = {
   'admin-items': '物品管理',
   'admin-redeem': '核销台',
   'admin-dashboard': '统计看板',
+  'admin-users': '用户管理',
 }
 
 const pageTitle = computed(() => TITLES[String(route.name)] ?? '管理后台')
