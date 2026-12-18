@@ -204,7 +204,7 @@ async function loadToday(): Promise<void> {
   errorCode.value = null
   try {
     today.value = await fetchToday()
-    // 顶栏显示所在驿站（原型 07 顶栏右侧：一食堂西侧驿站 · 营业中）
+    // 顶栏显示所在驿站（原型 07 顶栏右侧：钱江湾生活区驿站 · 营业中）
     uiStore.topbarText = today.value.station ? `${today.value.station.name} · 营业中` : ''
   } catch (e) {
     error.value = e instanceof BizError ? e.message : '网络连接不太稳定，请检查后重试'

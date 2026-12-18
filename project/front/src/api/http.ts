@@ -4,7 +4,7 @@ import axios from 'axios'
 import type { AxiosRequestConfig } from 'axios'
 import { BizError } from '@/types'
 
-export const TOKEN_KEY = 'shiguang_token'
+export const TOKEN_KEY = 'qiantang_token'
 
 const http = axios.create({ baseURL: '/api', timeout: 10000 })
 

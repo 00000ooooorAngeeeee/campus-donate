@@ -2,7 +2,7 @@
   "name": "campus-donate-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "拾光 · 校园旧物捐赠平台 —— 后端",
+  "description": "钱塘流物 · 校园旧物捐赠平台 —— 后端",
   "scripts": {
     "db:push": "prisma db push",
     "db:generate": "prisma generate",

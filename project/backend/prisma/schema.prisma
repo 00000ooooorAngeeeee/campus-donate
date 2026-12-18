@@ -1,4 +1,4 @@
-// 拾光 · 校园旧物捐赠平台 —— 数据模型
+// 钱塘流物 · 校园旧物捐赠平台 —— 数据模型
 // SQLite 不支持枚举类型，所有枚举字段以 String 存储，取值约束见各字段注释与
 // 《02-数据结构与系统架构说明》§2.3。
 
@@ -49,7 +49,7 @@ model Category {
 /// 驿站：送达与领取的线下点位
 model Station {
   id           Int     @id @default(autoincrement())
-  name         String // 如"一食堂西侧爱心驿站"
+  name         String // 如"钱江湾生活区驿站"
   address      String
   openHours    String // 如"周一至周五 10:00-18:00"
   contactPhone String?

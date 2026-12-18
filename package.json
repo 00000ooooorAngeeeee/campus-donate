@@ -2,7 +2,7 @@
   "name": "campus-donate",
   "version": "0.1.0",
   "private": true,
-  "description": "拾光 · 校园旧物捐赠平台（npm workspaces：front + backend）",
+  "description": "钱塘流物 · 校园旧物捐赠平台（npm workspaces：front + backend）",
   "workspaces": [
     "project/front",
     "project/backend"

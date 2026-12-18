@@ -1,6 +1,6 @@
 <template>
   <aside class="side">
-    <div class="side-brand"><span class="logo">拾</span>拾光 管理后台</div>
+    <div class="side-brand"><span class="logo">流</span>钱塘流物 管理后台</div>
 
     <nav aria-label="管理后台导航">
       <RouterLink
@@ -119,6 +119,12 @@ nav {
 @media (max-width: 1023px) {
   .side {
     width: 168px;
+  }
+
+  .side-brand {
+    padding: 0 var(--sp-12);
+    font-size: 13px;
+    white-space: nowrap;
   }
 }
 

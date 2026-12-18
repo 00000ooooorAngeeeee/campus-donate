@@ -48,5 +48,5 @@ app.use(errorHandler)
 
 const PORT = Number(process.env.PORT) || 3001
 app.listen(PORT, () => {
-  console.log(`[拾光·后端] http://localhost:${PORT} · env=${process.env.NODE_ENV ?? 'dev'}`)
+  console.log(`[钱塘流物·后端] http://localhost:${PORT} · env=${process.env.NODE_ENV ?? 'dev'}`)
 })

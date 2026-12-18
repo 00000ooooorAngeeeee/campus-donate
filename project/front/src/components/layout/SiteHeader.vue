@@ -3,8 +3,8 @@
     <a class="skip-link" href="#main-content">跳到主内容</a>
     <div class="inner">
       <RouterLink to="/discover" class="brand">
-        <span class="logo">拾</span>
-        <span class="brand-name">拾光 · 校园旧物捐赠</span>
+        <span class="logo">流</span>
+        <span class="brand-name">钱塘流物 · 校园旧物捐赠</span>
       </RouterLink>
 
       <nav class="nav" aria-label="主导航">

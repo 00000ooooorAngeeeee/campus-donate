@@ -318,7 +318,7 @@ const donations = computed(() => data.value?.donations ?? [])
 const reservations = computed(() => data.value?.reservations ?? [])
 
 // "放弃"没有对应接口（接口预算已满），用本地隐藏实现，并按用户隔离
-const DISMISS_KEY = `shiguang_dismissed_donations_${userStore.userInfo?.id ?? 'anon'}`
+const DISMISS_KEY = `qiantang_dismissed_donations_${userStore.userInfo?.id ?? 'anon'}`
 function loadDismissed(): Set<number> {
   try {
     const raw = localStorage.getItem(DISMISS_KEY)

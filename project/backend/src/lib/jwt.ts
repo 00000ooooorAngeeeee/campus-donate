@@ -7,7 +7,7 @@ export interface JwtPayload {
   role: string
 }
 
-const secret = (): string => process.env.JWT_SECRET || 'shiguang-dev-secret'
+const secret = (): string => process.env.JWT_SECRET || 'qiantang-dev-secret'
 
 /** 有效期 7 天：课程演示场景下避免频繁过期打断答辩 */
 export function signToken(payload: JwtPayload): string {

@@ -4,8 +4,8 @@
       <!-- 左侧品牌区（原型 01：主标题 + 三条卖点 + 插画占位） -->
       <div class="lg-left">
         <div class="brand">
-          <span class="logo">拾</span>
-          <span>拾光 · 校园旧物捐赠</span>
+          <span class="logo">流</span>
+          <span>钱塘流物 · 校园旧物捐赠</span>
         </div>
         <h1>把用不上的东西，<br />交到下一位同学手里</h1>
         <p class="slogan">本校毕业季闲置物品捐赠与领取平台</p>
