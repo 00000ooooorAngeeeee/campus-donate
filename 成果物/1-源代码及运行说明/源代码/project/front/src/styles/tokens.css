@@ -1,0 +1,120 @@
+/* 设计 token 的唯一来源：Apple HIG + Liquid Glass 温润公益绿视觉体系 */
+:root {
+  /* ---------- 颜色 · 品牌 ---------- */
+  --c-primary: #2f7d4f;
+  --c-primary-d: #225e3b;
+  --c-primary-s: #ebf4ee;
+  /* 主色混白阶：Element Plus light-3/5/7/8/9 槽位 */
+  --c-primary-500: #5b9977;
+  --c-primary-400: #87b79d;
+  --c-primary-300: #b8d5c5;
+  --c-primary-200: #d5e6dc;
+  --c-primary-100: #ebf4ee;
+
+  --c-accent: #e8833a;
+  --c-accent-s: #fdf1e7;
+  --c-accent-d: #a64f12;
+
+  /* ---------- 颜色 · 语义 ---------- */
+  --c-success: #2f7d4f;
+  --c-warning: #c88719;
+  --c-warning-d: #87580d;
+  --c-warning-s: #fdf4e3;
+  --c-danger: #c53929;
+  --c-danger-s: #fdedeb;
+  --c-info: #2568a0;
+
+  /* ---------- 颜色 · 中性色阶（900 最深 → 100 最浅） ---------- */
+  --c-ink-900: #111814;
+  --c-ink-800: #1d2621;
+  --c-ink-700: #2e3833;
+  --c-ink-600: #4c5751;
+  --c-ink-500: #636e68;
+  --c-ink-400: #535e58;
+  --c-ink-300: #626d67;
+  --c-ink-200: #d5dcd7;
+  --c-ink-100: #eef1ef;
+
+  /* ---------- 颜色 · 表面与描边 ---------- */
+  --c-white: #ffffff;
+  --c-bg: #f5f6f4;
+  --c-bg-soft: #f8f9f7;
+  --c-line: rgba(18, 28, 22, 0.09);
+  --c-line-soft: rgba(18, 28, 22, 0.055);
+  --c-mask: rgba(15, 23, 19, 0.42);
+
+  /* ---------- Liquid Glass 材质与焦点光环 ---------- */
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-blur: blur(20px) saturate(180%);
+  --focus-ring: 0 0 0 4px rgba(47, 125, 79, 0.14);
+
+  /* 兼容别名 */
+  --c-ink: var(--c-ink-800);
+  --c-ink2: var(--c-ink-600);
+  --c-ink3: var(--c-ink-400);
+  --c-line2: var(--c-line-soft);
+
+  /* ---------- 字阶 ---------- */
+  --fs-12: 12px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+
+  /* ---------- 间距（4 的倍数） ---------- */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-48: 48px;
+  --sp-64: 64px;
+
+  /* ---------- 同心圆角 ---------- */
+  --r-4: 6px;
+  --r-8: 12px;
+  --r-12: 18px;
+  --r-16: 22px;
+  --r-pill: 999px;
+
+  /* ---------- 分层环境阴影 ---------- */
+  --sh-1: 0 1px 2px rgba(16, 26, 20, 0.04), 0 2px 6px rgba(16, 26, 20, 0.03);
+  --sh-2: 0 4px 14px rgba(16, 26, 20, 0.06), 0 12px 28px rgba(16, 26, 20, 0.05);
+  --sh-3: 0 12px 32px rgba(16, 26, 20, 0.1), 0 24px 56px rgba(16, 26, 20, 0.08);
+
+  /* ---------- 触感弹簧动效 ---------- */
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+  --dur-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 无障碍：系统开启"降低透明度"时浮层退回纯白不透明表面 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: #ffffff;
+    --glass-bg-strong: #ffffff;
+    --glass-border: var(--c-line);
+    --glass-blur: none;
+  }
+}
+
+/* 无障碍：系统开启"增强对比度"时强化描边与次级文字对比度 */
+@media (prefers-contrast: more) {
+  :root {
+    --c-line: rgba(17, 24, 20, 0.28);
+    --c-line-soft: rgba(17, 24, 20, 0.16);
+    --c-ink-600: #2e3833;
+    --c-ink-500: #2e3833;
+    --c-ink-400: #2e3833;
+    --c-ink-300: #3d4842;
+    --glass-bg: #ffffff;
+    --glass-bg-strong: #ffffff;
+    --glass-border: rgba(17, 24, 20, 0.28);
+    --glass-blur: none;
+  }
+}

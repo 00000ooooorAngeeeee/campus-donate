@@ -14,6 +14,7 @@ export default tseslint.config(
       'project/backend/prisma/migrations/**',
       'prototype/**',
       'docs/**',
+      '成果物/**',
     ],
   },
   js.configs.recommended,

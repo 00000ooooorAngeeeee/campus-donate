@@ -1,0 +1,8 @@
+node_modules/
+dist/
+package-lock.json
+prototype/
+docs/
+project/backend/uploads/
+project/backend/prisma/*.db
+scripts/*.mjs
